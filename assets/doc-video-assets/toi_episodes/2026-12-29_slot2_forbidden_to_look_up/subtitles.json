@@ -1,0 +1,1818 @@
+[
+  {
+    "scene": 1,
+    "start_time": 1.5,
+    "end_time": 7.77,
+    "start_frame": 36,
+    "end_frame": 186,
+    "text": "It is seven forty-five on a rainy Monday morning in the grand central plaza of Highcrest City."
+  },
+  {
+    "scene": 1,
+    "start_time": 5.43,
+    "end_time": 13.99,
+    "start_frame": 130,
+    "end_frame": 335,
+    "text": "Ten thousand commuters in identical charcoal raincoats march across the wet flagstones in absolute, terrifying synchrony."
+  },
+  {
+    "scene": 1,
+    "start_time": 9.36,
+    "end_time": 12.93,
+    "start_frame": 224,
+    "end_frame": 310,
+    "text": "Footstep after footstep, squelch after squelch."
+  },
+  {
+    "scene": 1,
+    "start_time": 13.29,
+    "end_time": 15.51,
+    "start_frame": 318,
+    "end_frame": 372,
+    "text": "Not a single person speaks."
+  },
+  {
+    "scene": 1,
+    "start_time": 17.21,
+    "end_time": 19.35,
+    "start_frame": 413,
+    "end_frame": 464,
+    "text": "Not a single person laughs."
+  },
+  {
+    "scene": 1,
+    "start_time": 21.14,
+    "end_time": 26.49,
+    "start_frame": 507,
+    "end_frame": 635,
+    "text": "And most importantly, not a single person ever lifts their eyes above the muddy curb."
+  },
+  {
+    "scene": 1,
+    "start_time": 25.07,
+    "end_time": 30.3,
+    "start_frame": 601,
+    "end_frame": 727,
+    "text": "Around every citizen's neck is a thick, cast-iron ring known as the Horizon Collar."
+  },
+  {
+    "scene": 1,
+    "start_time": 29.0,
+    "end_time": 35.19,
+    "start_frame": 696,
+    "end_frame": 844,
+    "text": "Mounted right under your jaw is a polished brass cylinder containing an internal gyro-sensor."
+  },
+  {
+    "scene": 1,
+    "start_time": 32.93,
+    "end_time": 42.48,
+    "start_frame": 790,
+    "end_frame": 1019,
+    "text": "As long as your chin stays tilted strictly downward at a thirty-degree angle toward the asphalt, the bulb glows a dull, soothing emerald green."
+  },
+  {
+    "scene": 1,
+    "start_time": 36.86,
+    "end_time": 38.8,
+    "start_frame": 884,
+    "end_frame": 931,
+    "text": "You are eighteen years old."
+  },
+  {
+    "scene": 1,
+    "start_time": 40.79,
+    "end_time": 47.96,
+    "start_frame": 978,
+    "end_frame": 1151,
+    "text": "You are wearing your favorite oversized cobalt-blue hoodie with the two teal drawstrings hanging down your chest."
+  },
+  {
+    "scene": 1,
+    "start_time": 44.71,
+    "end_time": 52.59,
+    "start_frame": 1073,
+    "end_frame": 1262,
+    "text": "Your head is bowed just like everyone else, staring at the scuffed black leather boots of the man walking three paces ahead."
+  },
+  {
+    "scene": 1,
+    "start_time": 48.64,
+    "end_time": 53.14,
+    "start_frame": 1167,
+    "end_frame": 1275,
+    "text": "You reach into your hoodie pocket to pull out your brass subway token."
+  },
+  {
+    "scene": 1,
+    "start_time": 52.57,
+    "end_time": 55.13,
+    "start_frame": 1261,
+    "end_frame": 1323,
+    "text": "And that is when disaster strikes."
+  },
+  {
+    "scene": 1,
+    "start_time": 56.5,
+    "end_time": 57.95,
+    "start_frame": 1356,
+    "end_frame": 1390,
+    "text": "Your thumb slips."
+  },
+  {
+    "scene": 1,
+    "start_time": 60.43,
+    "end_time": 70.9,
+    "start_frame": 1450,
+    "end_frame": 1701,
+    "text": "The heavy brass token slips between your wet fingers, hits the edge of your sneaker, and goes skittering across the smooth paving stones toward an open storm drain."
+  },
+  {
+    "scene": 1,
+    "start_time": 64.36,
+    "end_time": 66.26,
+    "start_frame": 1544,
+    "end_frame": 1590,
+    "text": "Instinct is a funny thing."
+  },
+  {
+    "scene": 1,
+    "start_time": 68.29,
+    "end_time": 71.32,
+    "start_frame": 1638,
+    "end_frame": 1711,
+    "text": "You don't think about municipal ordinances."
+  },
+  {
+    "scene": 1,
+    "start_time": 72.21,
+    "end_time": 74.71,
+    "start_frame": 1733,
+    "end_frame": 1793,
+    "text": "You don't think about the High Directorate."
+  },
+  {
+    "scene": 1,
+    "start_time": 76.14,
+    "end_time": 79.58,
+    "start_frame": 1827,
+    "end_frame": 1909,
+    "text": "You just want your four-dollar subway fare back."
+  },
+  {
+    "scene": 1,
+    "start_time": 80.07,
+    "end_time": 82.71,
+    "start_frame": 1921,
+    "end_frame": 1984,
+    "text": "You lunge forward, hand outstretched."
+  },
+  {
+    "scene": 1,
+    "start_time": 84.0,
+    "end_time": 92.88,
+    "start_frame": 2016,
+    "end_frame": 2229,
+    "text": "Just as your fingers brush the cold brass, a sudden flutter of dark wings bursts from the ledge of the municipal bank thirty feet away."
+  },
+  {
+    "scene": 1,
+    "start_time": 87.93,
+    "end_time": 90.77,
+    "start_frame": 2110,
+    "end_frame": 2178,
+    "text": "Without thinking, your chin tilts upward."
+  },
+  {
+    "scene": 1,
+    "start_time": 91.86,
+    "end_time": 93.62,
+    "start_frame": 2204,
+    "end_frame": 2246,
+    "text": "Thirty-five degrees."
+  },
+  {
+    "scene": 1,
+    "start_time": 95.79,
+    "end_time": 97.18,
+    "start_frame": 2298,
+    "end_frame": 2332,
+    "text": "Forty degrees."
+  },
+  {
+    "scene": 1,
+    "start_time": 99.71,
+    "end_time": 101.52,
+    "start_frame": 2393,
+    "end_frame": 2436,
+    "text": "Forty-five degrees."
+  },
+  {
+    "scene": 1,
+    "start_time": 103.64,
+    "end_time": 105.34,
+    "start_frame": 2487,
+    "end_frame": 2528,
+    "text": "BZZZZT!"
+  },
+  {
+    "scene": 1,
+    "start_time": 107.57,
+    "end_time": 112.12,
+    "start_frame": 2581,
+    "end_frame": 2690,
+    "text": "A sound like an angry hornet detonates right below your left ear."
+  },
+  {
+    "scene": 2,
+    "start_time": 115.5,
+    "end_time": 126.94,
+    "start_frame": 2772,
+    "end_frame": 3046,
+    "text": "To understand how you ended up standing in the middle of a rain-soaked plaza with a screaming siren pinned to your throat, you have to understand the peculiar history of Highcrest."
+  },
+  {
+    "scene": 2,
+    "start_time": 121.97,
+    "end_time": 127.76,
+    "start_frame": 2927,
+    "end_frame": 3066,
+    "text": "Fifty-two years ago, the High Directorate took power following the Great Cloud Schism."
+  },
+  {
+    "scene": 2,
+    "start_time": 128.44,
+    "end_time": 140.17,
+    "start_frame": 3082,
+    "end_frame": 3363,
+    "text": "According to the official municipal propaganda posters pasted neatly along every subway corridor at calf level: \"The sky breeds distraction, chaos, and ambition."
+  },
+  {
+    "scene": 2,
+    "start_time": 134.91,
+    "end_time": 138.09,
+    "start_frame": 3237,
+    "end_frame": 3314,
+    "text": "True civil harmony looks only where it walks.\""
+  },
+  {
+    "scene": 2,
+    "start_time": 141.38,
+    "end_time": 147.25,
+    "start_frame": 3393,
+    "end_frame": 3534,
+    "text": "Every child born in Highcrest is fitted with their first copper collar on their seventh birthday."
+  },
+  {
+    "scene": 2,
+    "start_time": 147.85,
+    "end_time": 152.74,
+    "start_frame": 3548,
+    "end_frame": 3665,
+    "text": "As you grow, city technicians replace it with heavier cast-iron models."
+  },
+  {
+    "scene": 2,
+    "start_time": 154.32,
+    "end_time": 162.04,
+    "start_frame": 3703,
+    "end_frame": 3888,
+    "text": "By the time you turn eighteen, your neck muscles have permanently adapted to a perpetual sixty-degree downward slant."
+  },
+  {
+    "scene": 2,
+    "start_time": 160.79,
+    "end_time": 165.28,
+    "start_frame": 3859,
+    "end_frame": 3966,
+    "text": "You know the exact grain pattern of the cedar floorboards in your kitchen."
+  },
+  {
+    "scene": 2,
+    "start_time": 167.26,
+    "end_time": 172.48,
+    "start_frame": 4014,
+    "end_frame": 4139,
+    "text": "You know every crack in the sidewalk between your front gate and the school gates."
+  },
+  {
+    "scene": 2,
+    "start_time": 173.74,
+    "end_time": 180.26,
+    "start_frame": 4169,
+    "end_frame": 4326,
+    "text": "You can identify every kid in your neighborhood solely by the wear pattern on the heels of their sneakers."
+  },
+  {
+    "scene": 2,
+    "start_time": 180.21,
+    "end_time": 185.42,
+    "start_frame": 4324,
+    "end_frame": 4450,
+    "text": "The entire architecture of the city has warped around this single insane rule."
+  },
+  {
+    "scene": 2,
+    "start_time": 186.68,
+    "end_time": 197.52,
+    "start_frame": 4480,
+    "end_frame": 4740,
+    "text": "Storefronts don't have signs hanging above their doorways; their names and daily specials are painted directly onto the wet cobblestones in reflective yellow enamel."
+  },
+  {
+    "scene": 2,
+    "start_time": 193.15,
+    "end_time": 200.64,
+    "start_frame": 4635,
+    "end_frame": 4815,
+    "text": "Traffic signals aren't mounted on poles; they are recessed glass LED strips embedded between the tram tracks."
+  },
+  {
+    "scene": 2,
+    "start_time": 199.62,
+    "end_time": 207.27,
+    "start_frame": 4790,
+    "end_frame": 4974,
+    "text": "Classroom chalkboards aren't hung on walls; they are horizontal slate tables mounted fifteen inches off the floor."
+  },
+  {
+    "scene": 2,
+    "start_time": 206.09,
+    "end_time": 209.82,
+    "start_frame": 4946,
+    "end_frame": 5035,
+    "text": "Naturally, human beings are stubborn creatures."
+  },
+  {
+    "scene": 2,
+    "start_time": 212.56,
+    "end_time": 220.58,
+    "start_frame": 5101,
+    "end_frame": 5294,
+    "text": "If you tell six million people that they can never raise their chins, they will spend fifty years inventing ridiculous ways to cheat."
+  },
+  {
+    "scene": 2,
+    "start_time": 219.03,
+    "end_time": 224.0,
+    "start_frame": 5256,
+    "end_frame": 5375,
+    "text": "The most popular contraband in Highcrest is known as the Ground Mirror."
+  },
+  {
+    "scene": 3,
+    "start_time": 229.5,
+    "end_time": 241.07,
+    "start_frame": 5508,
+    "end_frame": 5785,
+    "text": "You drop to your knees on the wet granite, slam your chin flat against your chest until the gyro-bead clicks back into the green safety zone, and snatch your brass coin off the stones."
+  },
+  {
+    "scene": 3,
+    "start_time": 235.29,
+    "end_time": 237.53,
+    "start_frame": 5646,
+    "end_frame": 5700,
+    "text": "The siren cuts off abruptly."
+  },
+  {
+    "scene": 3,
+    "start_time": 241.08,
+    "end_time": 248.47,
+    "start_frame": 5785,
+    "end_frame": 5963,
+    "text": "The silence that follows is so thick you can hear the raindrops pinging against the brim of the Enforcers' helmets."
+  },
+  {
+    "scene": 3,
+    "start_time": 246.87,
+    "end_time": 253.59,
+    "start_frame": 5924,
+    "end_frame": 6086,
+    "text": "\"First warning, Citizen Four Hundred Nine,\" the lead Enforcer growls through his black respirator grille."
+  },
+  {
+    "scene": 3,
+    "start_time": 252.66,
+    "end_time": 257.89,
+    "start_frame": 6063,
+    "end_frame": 6189,
+    "text": "He taps his magnetic calibration wand against the side of your iron collar."
+  },
+  {
+    "scene": 3,
+    "start_time": 258.45,
+    "end_time": 262.36,
+    "start_frame": 6202,
+    "end_frame": 6296,
+    "text": "A small digital counter clicks up: OFFENSE COUNT: ONE."
+  },
+  {
+    "scene": 3,
+    "start_time": 264.24,
+    "end_time": 271.15,
+    "start_frame": 6341,
+    "end_frame": 6507,
+    "text": "\"Three warnings in a calendar month, and your family's coal ration is reassigned to the municipal foundry."
+  },
+  {
+    "scene": 3,
+    "start_time": 270.03,
+    "end_time": 271.12,
+    "start_frame": 6480,
+    "end_frame": 6506,
+    "text": "Move along.\""
+  },
+  {
+    "scene": 3,
+    "start_time": 275.82,
+    "end_time": 277.35,
+    "start_frame": 6619,
+    "end_frame": 6656,
+    "text": "You don't say a word."
+  },
+  {
+    "scene": 3,
+    "start_time": 281.61,
+    "end_time": 292.09,
+    "start_frame": 6758,
+    "end_frame": 7010,
+    "text": "You nod down, keep your eyes pinned to their heavy steel-toed combat boots, and scramble into the underground subway tunnel with your heart pounding against your ribs."
+  },
+  {
+    "scene": 3,
+    "start_time": 287.39,
+    "end_time": 293.74,
+    "start_frame": 6897,
+    "end_frame": 7049,
+    "text": "Twenty minutes later, you push through the double iron doors of Highcrest Vocational Academy."
+  },
+  {
+    "scene": 3,
+    "start_time": 293.18,
+    "end_time": 298.99,
+    "start_frame": 7036,
+    "end_frame": 7175,
+    "text": "School in Highcrest is less like education and more like a competitive posture boot camp."
+  },
+  {
+    "scene": 3,
+    "start_time": 298.97,
+    "end_time": 305.11,
+    "start_frame": 7175,
+    "end_frame": 7322,
+    "text": "The first forty minutes of every single morning are dedicated to Gaze Discipline and Ergonomics."
+  },
+  {
+    "scene": 3,
+    "start_time": 304.76,
+    "end_time": 305.68,
+    "start_frame": 7314,
+    "end_frame": 7336,
+    "text": "Mr."
+  },
+  {
+    "scene": 3,
+    "start_time": 310.55,
+    "end_time": 321.46,
+    "start_frame": 7453,
+    "end_frame": 7714,
+    "text": "Henderson, your homeroom teacher, is a sixty-year-old man whose neck has been so badly warped by four decades of collar compliance that he resembles a human question mark."
+  },
+  {
+    "scene": 3,
+    "start_time": 316.34,
+    "end_time": 329.13,
+    "start_frame": 7592,
+    "end_frame": 7899,
+    "text": "He walks down the rows of sunken desks holding a brass caliper, measuring the gap between each student's collar plate and sternum to ensure no one has stuffed foam padding inside to ease the pressure."
+  },
+  {
+    "scene": 3,
+    "start_time": 322.13,
+    "end_time": 324.03,
+    "start_frame": 7731,
+    "end_frame": 7776,
+    "text": "Behind you sits Garrett."
+  },
+  {
+    "scene": 3,
+    "start_time": 327.92,
+    "end_time": 330.95,
+    "start_frame": 7870,
+    "end_frame": 7942,
+    "text": "Every high school on earth has a Garrett."
+  },
+  {
+    "scene": 3,
+    "start_time": 333.71,
+    "end_time": 337.21,
+    "start_frame": 8009,
+    "end_frame": 8092,
+    "text": "But in Highcrest, being a bully is an art form."
+  },
+  {
+    "scene": 4,
+    "start_time": 343.5,
+    "end_time": 349.95,
+    "start_frame": 8244,
+    "end_frame": 8398,
+    "text": "Lunchtime at Highcrest Vocational is held in the lower basement bunker beneath the gymnasium."
+  },
+  {
+    "scene": 4,
+    "start_time": 348.28,
+    "end_time": 356.66,
+    "start_frame": 8358,
+    "end_frame": 8559,
+    "text": "The ceiling down here is so low that even if you wanted to look up, you would just hit your forehead against an uninsulated steam pipe."
+  },
+  {
+    "scene": 4,
+    "start_time": 353.07,
+    "end_time": 362.65,
+    "start_frame": 8473,
+    "end_frame": 8703,
+    "text": "You sit alone on an overturned plastic milk crate behind the heat exchanger, unwrapping a soggy ham sandwich your mom packed in wax paper."
+  },
+  {
+    "scene": 4,
+    "start_time": 357.85,
+    "end_time": 364.04,
+    "start_frame": 8588,
+    "end_frame": 8737,
+    "text": "\"Nice dodge with Garrett this morning,\" a voice whispers from behind the copper pipes."
+  },
+  {
+    "scene": 4,
+    "start_time": 362.63,
+    "end_time": 363.76,
+    "start_frame": 8703,
+    "end_frame": 8730,
+    "text": "You freeze."
+  },
+  {
+    "scene": 4,
+    "start_time": 367.41,
+    "end_time": 370.21,
+    "start_frame": 8817,
+    "end_frame": 8885,
+    "text": "You look down at the concrete floor."
+  },
+  {
+    "scene": 4,
+    "start_time": 372.2,
+    "end_time": 376.7,
+    "start_frame": 8932,
+    "end_frame": 9040,
+    "text": "Two worn canvas sneakers have appeared three inches from your milk crate."
+  },
+  {
+    "scene": 4,
+    "start_time": 376.98,
+    "end_time": 382.08,
+    "start_frame": 9047,
+    "end_frame": 9169,
+    "text": "One lace is white; the other is a piece of frayed orange utility twine."
+  },
+  {
+    "scene": 4,
+    "start_time": 381.76,
+    "end_time": 382.87,
+    "start_frame": 9162,
+    "end_frame": 9188,
+    "text": "It\u2019s Maya."
+  },
+  {
+    "scene": 4,
+    "start_time": 386.54,
+    "end_time": 393.61,
+    "start_frame": 9277,
+    "end_frame": 9446,
+    "text": "Maya is a quiet girl from your advanced calculus class who always sits in the back corner by the radiator."
+  },
+  {
+    "scene": 4,
+    "start_time": 391.33,
+    "end_time": 398.75,
+    "start_frame": 9391,
+    "end_frame": 9569,
+    "text": "Her fingernails are constantly stained with dark motor oil, and her cobalt-blue cardigan is missing three buttons."
+  },
+  {
+    "scene": 4,
+    "start_time": 396.11,
+    "end_time": 402.57,
+    "start_frame": 9506,
+    "end_frame": 9661,
+    "text": "Without raising her chin, Maya drops something small and cold into the empty pocket of your hoodie."
+  },
+  {
+    "scene": 4,
+    "start_time": 400.89,
+    "end_time": 403.2,
+    "start_frame": 9621,
+    "end_frame": 9676,
+    "text": "You slide your fingers inside."
+  },
+  {
+    "scene": 4,
+    "start_time": 405.67,
+    "end_time": 413.33,
+    "start_frame": 9736,
+    "end_frame": 9919,
+    "text": "It feels like a heavy brass tube, about five inches long, with two angled glass lenses sealed into the ends."
+  },
+  {
+    "scene": 4,
+    "start_time": 410.46,
+    "end_time": 413.92,
+    "start_frame": 9850,
+    "end_frame": 9933,
+    "text": "\"What is this?\" you whisper under the hiss of the steam vent."
+  },
+  {
+    "scene": 4,
+    "start_time": 415.24,
+    "end_time": 421.6,
+    "start_frame": 9965,
+    "end_frame": 10118,
+    "text": "\"A periscope,\" Maya murmurs, her gaze fixed strictly on the crack between two floor tiles."
+  },
+  {
+    "scene": 4,
+    "start_time": 420.02,
+    "end_time": 424.57,
+    "start_frame": 10080,
+    "end_frame": 10189,
+    "text": "\"I built it out of a broken surveyor's theodolite and two watch prisms."
+  },
+  {
+    "scene": 4,
+    "start_time": 424.8,
+    "end_time": 426.65,
+    "start_frame": 10195,
+    "end_frame": 10239,
+    "text": "Dual mirror reflection."
+  },
+  {
+    "scene": 4,
+    "start_time": 429.59,
+    "end_time": 436.93,
+    "start_frame": 10310,
+    "end_frame": 10486,
+    "text": "You look straight down into the primary eyepiece, and the internal mirrors bounce the sightline ninety degrees straight up.\""
+  },
+  {
+    "scene": 4,
+    "start_time": 434.37,
+    "end_time": 437.37,
+    "start_frame": 10424,
+    "end_frame": 10496,
+    "text": "Your fingers stiffen around the cold brass."
+  },
+  {
+    "scene": 4,
+    "start_time": 439.15,
+    "end_time": 443.32,
+    "start_frame": 10539,
+    "end_frame": 10639,
+    "text": "\"Maya, if the hall monitors catch you with optical contraband\u2014\""
+  },
+  {
+    "scene": 4,
+    "start_time": 443.93,
+    "end_time": 447.08,
+    "start_frame": 10654,
+    "end_frame": 10729,
+    "text": "\"I know what happens,\" she cuts in quietly."
+  },
+  {
+    "scene": 4,
+    "start_time": 448.72,
+    "end_time": 450.77,
+    "start_frame": 10769,
+    "end_frame": 10818,
+    "text": "\"My older brother had one."
+  },
+  {
+    "scene": 5,
+    "start_time": 457.5,
+    "end_time": 461.33,
+    "start_frame": 10980,
+    "end_frame": 11071,
+    "text": "You wait until the lunch bell rings and the hallway clears out."
+  },
+  {
+    "scene": 5,
+    "start_time": 463.29,
+    "end_time": 472.83,
+    "start_frame": 11118,
+    "end_frame": 11347,
+    "text": "Sitting alone in the shadowy alcove behind the steam furnace, your hands are trembling so hard the brass cylinder clinks against your belt buckle."
+  },
+  {
+    "scene": 5,
+    "start_time": 469.08,
+    "end_time": 472.41,
+    "start_frame": 11257,
+    "end_frame": 11337,
+    "text": "You rest the bottom eyepiece against your knee."
+  },
+  {
+    "scene": 5,
+    "start_time": 474.87,
+    "end_time": 484.6,
+    "start_frame": 11396,
+    "end_frame": 11630,
+    "text": "You bend your neck into the standard sixty-degree compliant position, look down into the dark circular aperture, and twist the knurled focusing ring."
+  },
+  {
+    "scene": 5,
+    "start_time": 480.66,
+    "end_time": 484.42,
+    "start_frame": 11535,
+    "end_frame": 11626,
+    "text": "At first, you see only the gray concrete floor."
+  },
+  {
+    "scene": 5,
+    "start_time": 486.45,
+    "end_time": 491.6,
+    "start_frame": 11674,
+    "end_frame": 11798,
+    "text": "Then the internal prisms catch ambient light from the high clerestory grating."
+  },
+  {
+    "scene": 5,
+    "start_time": 492.24,
+    "end_time": 495.25,
+    "start_frame": 11813,
+    "end_frame": 11885,
+    "text": "The image snaps into razor-sharp focus."
+  },
+  {
+    "scene": 5,
+    "start_time": 498.03,
+    "end_time": 502.03,
+    "start_frame": 11952,
+    "end_frame": 12048,
+    "text": "And the breath leaves your lungs in one sharp, icy gasp."
+  },
+  {
+    "scene": 5,
+    "start_time": 503.82,
+    "end_time": 515.44,
+    "start_frame": 12091,
+    "end_frame": 12370,
+    "text": "All your life, your teachers, your parents, and municipal radio broadcasts have told you the same comforting story: Highcrest is situated in a deep geological basin."
+  },
+  {
+    "scene": 5,
+    "start_time": 509.61,
+    "end_time": 521.43,
+    "start_frame": 12230,
+    "end_frame": 12514,
+    "text": "The heavy gray fog hanging over the city is a natural meteorological layer\u2014a permanent blanket of protective cloud cover shielding the population from cosmic radiation."
+  },
+  {
+    "scene": 5,
+    "start_time": 515.39,
+    "end_time": 516.93,
+    "start_frame": 12369,
+    "end_frame": 12406,
+    "text": "It was all a lie."
+  },
+  {
+    "scene": 5,
+    "start_time": 521.18,
+    "end_time": 529.16,
+    "start_frame": 12508,
+    "end_frame": 12699,
+    "text": "Through Maya's dual-mirror periscope, your line of sight pierces clean through the broken ventilation grate and up into the atmosphere."
+  },
+  {
+    "scene": 5,
+    "start_time": 526.97,
+    "end_time": 529.23,
+    "start_frame": 12647,
+    "end_frame": 12701,
+    "text": "The gray smog isn't a cloud."
+  },
+  {
+    "scene": 5,
+    "start_time": 532.76,
+    "end_time": 542.73,
+    "start_frame": 12786,
+    "end_frame": 13025,
+    "text": "It is a dense, artificial ceiling of greasy black smoke pumped out by eight hundred massive industrial exhaust stacks mounted atop perimeter walls."
+  },
+  {
+    "scene": 5,
+    "start_time": 538.55,
+    "end_time": 539.98,
+    "start_frame": 12925,
+    "end_frame": 12959,
+    "text": "And above the smoke?"
+  },
+  {
+    "scene": 5,
+    "start_time": 544.34,
+    "end_time": 552.92,
+    "start_frame": 13064,
+    "end_frame": 13270,
+    "text": "Above the smoke, rising like colossal golden needles into an impossibly vast, sapphire-blue sky, are the High Spires."
+  },
+  {
+    "scene": 5,
+    "start_time": 550.13,
+    "end_time": 553.16,
+    "start_frame": 13203,
+    "end_frame": 13275,
+    "text": "You have never seen the color blue look like that."
+  },
+  {
+    "scene": 5,
+    "start_time": 555.92,
+    "end_time": 563.04,
+    "start_frame": 13342,
+    "end_frame": 13512,
+    "text": "It isn't the faded, washed-out blue of your school hoodie; it is a deep, radiant, crystalline ocean of light."
+  },
+  {
+    "scene": 5,
+    "start_time": 561.71,
+    "end_time": 569.5,
+    "start_frame": 13481,
+    "end_frame": 13668,
+    "text": "The morning sun, blazing like a pure white diamond, reflects off towering terraces of polished white marble and emerald glass."
+  },
+  {
+    "scene": 6,
+    "start_time": 571.5,
+    "end_time": 576.58,
+    "start_frame": 13716,
+    "end_frame": 13837,
+    "text": "That evening, dinner in your family's apartment is quieter than usual."
+  },
+  {
+    "scene": 6,
+    "start_time": 575.43,
+    "end_time": 581.38,
+    "start_frame": 13810,
+    "end_frame": 13953,
+    "text": "Your mother sets two steaming bowls of cabbage and potato broth onto the wooden table."
+  },
+  {
+    "scene": 6,
+    "start_time": 579.36,
+    "end_time": 587.07,
+    "start_frame": 13904,
+    "end_frame": 14089,
+    "text": "Her collar is an older model\u2014rough cast-iron, with green paint chipped away from thirty years of working textile looms."
+  },
+  {
+    "scene": 6,
+    "start_time": 583.29,
+    "end_time": 591.62,
+    "start_frame": 13998,
+    "end_frame": 14198,
+    "text": "Every time she swallows, the metal ring pinches the skin beneath her jaw, leaving a permanent ring of purple bruises around her throat."
+  },
+  {
+    "scene": 6,
+    "start_time": 587.21,
+    "end_time": 590.44,
+    "start_frame": 14093,
+    "end_frame": 14170,
+    "text": "She notices you haven't touched your wooden spoon."
+  },
+  {
+    "scene": 6,
+    "start_time": 591.14,
+    "end_time": 596.11,
+    "start_frame": 14187,
+    "end_frame": 14306,
+    "text": "\"Eat, sweetheart,\" she murmurs gently, eyes resting on the rim of her bowl."
+  },
+  {
+    "scene": 6,
+    "start_time": 595.07,
+    "end_time": 598.15,
+    "start_frame": 14281,
+    "end_frame": 14355,
+    "text": "\"You've been fidgeting with your collar all evening."
+  },
+  {
+    "scene": 6,
+    "start_time": 599.0,
+    "end_time": 601.28,
+    "start_frame": 14376,
+    "end_frame": 14430,
+    "text": "Did something happen at school?\""
+  },
+  {
+    "scene": 6,
+    "start_time": 602.93,
+    "end_time": 604.71,
+    "start_frame": 14470,
+    "end_frame": 14513,
+    "text": "You look at her hands."
+  },
+  {
+    "scene": 6,
+    "start_time": 606.86,
+    "end_time": 611.34,
+    "start_frame": 14564,
+    "end_frame": 14672,
+    "text": "Her knuckles are swollen from arthritis and damp factory air."
+  },
+  {
+    "scene": 6,
+    "start_time": 610.79,
+    "end_time": 616.19,
+    "start_frame": 14658,
+    "end_frame": 14788,
+    "text": "For thirty years, she has looked at nothing but loom needles and greasy floorboards."
+  },
+  {
+    "scene": 6,
+    "start_time": 614.71,
+    "end_time": 616.98,
+    "start_frame": 14753,
+    "end_frame": 14807,
+    "text": "She has never seen a sunset."
+  },
+  {
+    "scene": 6,
+    "start_time": 618.64,
+    "end_time": 621.92,
+    "start_frame": 14847,
+    "end_frame": 14926,
+    "text": "She has never seen a cloud with silver lining."
+  },
+  {
+    "scene": 6,
+    "start_time": 622.57,
+    "end_time": 625.48,
+    "start_frame": 14941,
+    "end_frame": 15011,
+    "text": "She doesn't even know what color the sky is."
+  },
+  {
+    "scene": 6,
+    "start_time": 626.5,
+    "end_time": 630.78,
+    "start_frame": 15036,
+    "end_frame": 15138,
+    "text": "\"Mom,\" you say softly, keeping your chin tucked into your chest."
+  },
+  {
+    "scene": 6,
+    "start_time": 630.43,
+    "end_time": 631.99,
+    "start_frame": 15130,
+    "end_frame": 15167,
+    "text": "\"What would happen if..."
+  },
+  {
+    "scene": 6,
+    "start_time": 634.36,
+    "end_time": 636.59,
+    "start_frame": 15224,
+    "end_frame": 15278,
+    "text": "if we just took them off?\""
+  },
+  {
+    "scene": 6,
+    "start_time": 638.29,
+    "end_time": 641.49,
+    "start_frame": 15318,
+    "end_frame": 15395,
+    "text": "Your mother's spoon stops halfway to her mouth."
+  },
+  {
+    "scene": 6,
+    "start_time": 642.21,
+    "end_time": 646.34,
+    "start_frame": 15413,
+    "end_frame": 15512,
+    "text": "The silence in the kitchen feels as cold as winter river water."
+  },
+  {
+    "scene": 6,
+    "start_time": 646.14,
+    "end_time": 651.43,
+    "start_frame": 15507,
+    "end_frame": 15634,
+    "text": "\"Don't ever say that word,\" she whispers, voice trembling with genuine terror."
+  },
+  {
+    "scene": 6,
+    "start_time": 650.07,
+    "end_time": 651.78,
+    "start_frame": 15601,
+    "end_frame": 15642,
+    "text": "\"Not even as a joke."
+  },
+  {
+    "scene": 6,
+    "start_time": 654.0,
+    "end_time": 656.73,
+    "start_frame": 15696,
+    "end_frame": 15761,
+    "text": "Your father asked that question once."
+  },
+  {
+    "scene": 6,
+    "start_time": 657.93,
+    "end_time": 664.28,
+    "start_frame": 15790,
+    "end_frame": 15942,
+    "text": "The next morning, two inspectors from the Ministry of Posture knocked on the door with a requisition slip."
+  },
+  {
+    "scene": 6,
+    "start_time": 661.86,
+    "end_time": 667.67,
+    "start_frame": 15884,
+    "end_frame": 16024,
+    "text": "They said his civic attitude required re-education at the high-altitude quarry.\""
+  },
+  {
+    "scene": 6,
+    "start_time": 665.79,
+    "end_time": 672.05,
+    "start_frame": 15978,
+    "end_frame": 16129,
+    "text": "She sets her spoon down and reaches across the table, her calloused fingers finding your sleeve."
+  },
+  {
+    "scene": 6,
+    "start_time": 669.71,
+    "end_time": 672.62,
+    "start_frame": 16073,
+    "end_frame": 16142,
+    "text": "\"The collar keeps us alive, sweetie."
+  },
+  {
+    "scene": 6,
+    "start_time": 673.64,
+    "end_time": 675.79,
+    "start_frame": 16167,
+    "end_frame": 16219,
+    "text": "It keeps the family safe."
+  },
+  {
+    "scene": 6,
+    "start_time": 677.57,
+    "end_time": 682.18,
+    "start_frame": 16261,
+    "end_frame": 16372,
+    "text": "When you look at the ground, you can't see the things that make you angry."
+  },
+  {
+    "scene": 7,
+    "start_time": 685.5,
+    "end_time": 691.47,
+    "start_frame": 16452,
+    "end_frame": 16595,
+    "text": "By midnight, a thick freezing drizzle has turned the streets of Highcrest into black mirrors."
+  },
+  {
+    "scene": 7,
+    "start_time": 692.83,
+    "end_time": 701.61,
+    "start_frame": 16628,
+    "end_frame": 16838,
+    "text": "Curfew sirens have long since sounded, leaving the boulevards completely deserted except for periodic sweeps of automated patrol drones."
+  },
+  {
+    "scene": 7,
+    "start_time": 700.17,
+    "end_time": 707.15,
+    "start_frame": 16804,
+    "end_frame": 16971,
+    "text": "You slip through the cellar grating behind the public library, where Maya is already waiting in the shadows."
+  },
+  {
+    "scene": 7,
+    "start_time": 707.5,
+    "end_time": 716.75,
+    "start_frame": 16980,
+    "end_frame": 17201,
+    "text": "Around her neck, her own iron collar hangs loose, held together by a length of black electrical tape so it looks intact from a distance."
+  },
+  {
+    "scene": 7,
+    "start_time": 714.83,
+    "end_time": 726.56,
+    "start_frame": 17156,
+    "end_frame": 17437,
+    "text": "In her canvas satchel, she carries a rectangular box cobbled together from stolen amplifier tubes, copper antenna wire, and a twelve-volt forklift battery."
+  },
+  {
+    "scene": 7,
+    "start_time": 722.17,
+    "end_time": 731.8,
+    "start_frame": 17332,
+    "end_frame": 17563,
+    "text": "\"The Directorate controls the collars through a synchronized radio pulse,\" Maya explains, pulling you into the mouth of an abandoned storm drainage conduit."
+  },
+  {
+    "scene": 7,
+    "start_time": 729.5,
+    "end_time": 736.97,
+    "start_frame": 17508,
+    "end_frame": 17687,
+    "text": "\"The master transmitter sits at the very summit of Saint Jude's Clocktower\u2014the highest structure in the Lower City."
+  },
+  {
+    "scene": 7,
+    "start_time": 736.83,
+    "end_time": 744.12,
+    "start_frame": 17684,
+    "end_frame": 17858,
+    "text": "Every sixty seconds, that tower broadcasts a low-frequency sync signal that keeps every gyro-bead armed.\""
+  },
+  {
+    "scene": 7,
+    "start_time": 744.17,
+    "end_time": 746.88,
+    "start_frame": 17860,
+    "end_frame": 17925,
+    "text": "\"And if that signal cuts out?\" you ask."
+  },
+  {
+    "scene": 7,
+    "start_time": 751.5,
+    "end_time": 757.46,
+    "start_frame": 18036,
+    "end_frame": 18178,
+    "text": "\"The collars have a built-in emergency failsafe,\" Maya says, eyes flashing in the dark."
+  },
+  {
+    "scene": 7,
+    "start_time": 758.83,
+    "end_time": 770.09,
+    "start_frame": 18212,
+    "end_frame": 18482,
+    "text": "\"If the city loses power or the central transmitter drops offline, the magnetic clamps automatically unlock so citizens don't choke to death during an evacuation."
+  },
+  {
+    "scene": 7,
+    "start_time": 766.17,
+    "end_time": 775.83,
+    "start_frame": 18388,
+    "end_frame": 18619,
+    "text": "If we can reach the broadcast relay and inject our override pulse, every collar within twenty miles pops open at the exact same second.\""
+  },
+  {
+    "scene": 7,
+    "start_time": 773.5,
+    "end_time": 777.64,
+    "start_frame": 18564,
+    "end_frame": 18663,
+    "text": "You look up through the storm grate toward the center of the district."
+  },
+  {
+    "scene": 7,
+    "start_time": 780.83,
+    "end_time": 787.27,
+    "start_frame": 18740,
+    "end_frame": 18894,
+    "text": "Rising above the sea of rusted corrugated roofs is the immense stone bulk of Saint Jude's Clocktower."
+  },
+  {
+    "scene": 7,
+    "start_time": 788.17,
+    "end_time": 795.57,
+    "start_frame": 18916,
+    "end_frame": 19093,
+    "text": "Its four giant frosted-glass faces glow with an eerie, sickly green luminescence four hundred feet above the pavement."
+  },
+  {
+    "scene": 8,
+    "start_time": 799.5,
+    "end_time": 806.75,
+    "start_frame": 19188,
+    "end_frame": 19362,
+    "text": "Inside Saint Jude's Clocktower, the air smells of century-old bat guano, machine grease, and ozone."
+  },
+  {
+    "scene": 8,
+    "start_time": 803.9,
+    "end_time": 813.05,
+    "start_frame": 19293,
+    "end_frame": 19513,
+    "text": "Above you, an immense spiral staircase of rusted cast iron winds upward through the darkness like the spine of an ancient mechanical whale."
+  },
+  {
+    "scene": 8,
+    "start_time": 808.3,
+    "end_time": 815.51,
+    "start_frame": 19399,
+    "end_frame": 19572,
+    "text": "In the center of the shaft, a ten-ton bronze pendulum swings back and forth with a rhythmic, hypnotic THUNG..."
+  },
+  {
+    "scene": 8,
+    "start_time": 812.7,
+    "end_time": 813.43,
+    "start_frame": 19504,
+    "end_frame": 19522,
+    "text": "THUNG..."
+  },
+  {
+    "scene": 8,
+    "start_time": 817.1,
+    "end_time": 817.83,
+    "start_frame": 19610,
+    "end_frame": 19627,
+    "text": "THUNG..."
+  },
+  {
+    "scene": 8,
+    "start_time": 821.5,
+    "end_time": 824.5,
+    "start_frame": 19716,
+    "end_frame": 19788,
+    "text": "\"They're coming through the basement!\" Maya warns."
+  },
+  {
+    "scene": 8,
+    "start_time": 825.9,
+    "end_time": 831.22,
+    "start_frame": 19821,
+    "end_frame": 19949,
+    "text": "Down below, the heavy oak door shatters inward with a roar of hydraulic rams."
+  },
+  {
+    "scene": 8,
+    "start_time": 830.3,
+    "end_time": 835.15,
+    "start_frame": 19927,
+    "end_frame": 20043,
+    "text": "The harsh beam of tactical flashlights sweeps across the stone walls."
+  },
+  {
+    "scene": 8,
+    "start_time": 834.7,
+    "end_time": 839.13,
+    "start_frame": 20032,
+    "end_frame": 20139,
+    "text": "\"CITIZEN FOUR HUNDRED NINE!\" a booming voice echoes up the shaft."
+  },
+  {
+    "scene": 8,
+    "start_time": 839.1,
+    "end_time": 845.37,
+    "start_frame": 20138,
+    "end_frame": 20288,
+    "text": "It's Garrett's father, Chief Inspector Vance, flanked by four armored tactical officers."
+  },
+  {
+    "scene": 8,
+    "start_time": 843.5,
+    "end_time": 846.73,
+    "start_frame": 20244,
+    "end_frame": 20321,
+    "text": "\"YOU ARE IN DIRECT VIOLATION OF ARTICLE ONE!"
+  },
+  {
+    "scene": 8,
+    "start_time": 847.9,
+    "end_time": 851.12,
+    "start_frame": 20349,
+    "end_frame": 20426,
+    "text": "SURRENDER YOUR ACCESS KEYS AND STEP DOWN!\""
+  },
+  {
+    "scene": 8,
+    "start_time": 852.3,
+    "end_time": 853.82,
+    "start_frame": 20455,
+    "end_frame": 20491,
+    "text": "\"Run!\" you yell."
+  },
+  {
+    "scene": 8,
+    "start_time": 856.7,
+    "end_time": 862.1,
+    "start_frame": 20560,
+    "end_frame": 20690,
+    "text": "You and Maya sprint up the iron spiral stairs, taking them three steps at a time."
+  },
+  {
+    "scene": 8,
+    "start_time": 861.1,
+    "end_time": 864.71,
+    "start_frame": 20666,
+    "end_frame": 20753,
+    "text": "The rusted metal groans and shudders under your boots."
+  },
+  {
+    "scene": 8,
+    "start_time": 865.5,
+    "end_time": 872.27,
+    "start_frame": 20772,
+    "end_frame": 20934,
+    "text": "Every twenty steps, a bolt shears off and plummets into the black abyss below with a terrifying ping."
+  },
+  {
+    "scene": 8,
+    "start_time": 869.9,
+    "end_time": 874.13,
+    "start_frame": 20877,
+    "end_frame": 20979,
+    "text": "Behind you, heavy tactical boots hammer up the iron rungs."
+  },
+  {
+    "scene": 8,
+    "start_time": 874.3,
+    "end_time": 880.95,
+    "start_frame": 20983,
+    "end_frame": 21142,
+    "text": "Stun darts hiss through damp air, embedding themselves in wooden rafters and sparking violently."
+  },
+  {
+    "scene": 8,
+    "start_time": 878.7,
+    "end_time": 885.05,
+    "start_frame": 21088,
+    "end_frame": 21241,
+    "text": "At the three-hundred-foot mark, a stray stun bolt clips the underside of the catwalk ahead of you."
+  },
+  {
+    "scene": 8,
+    "start_time": 883.1,
+    "end_time": 886.83,
+    "start_frame": 21194,
+    "end_frame": 21283,
+    "text": "The corroded iron support bracket shears clean off."
+  },
+  {
+    "scene": 8,
+    "start_time": 887.5,
+    "end_time": 894.61,
+    "start_frame": 21300,
+    "end_frame": 21470,
+    "text": "A twenty-foot section of stairs collapses, crashing down into the gloom like a cascade of iron dominoes."
+  },
+  {
+    "scene": 8,
+    "start_time": 891.9,
+    "end_time": 894.74,
+    "start_frame": 21405,
+    "end_frame": 21473,
+    "text": "You skid to a halt right at the precipice."
+  },
+  {
+    "scene": 8,
+    "start_time": 896.3,
+    "end_time": 899.49,
+    "start_frame": 21511,
+    "end_frame": 21587,
+    "text": "Ahead of you is a twelve-foot gap of empty air."
+  },
+  {
+    "scene": 8,
+    "start_time": 900.7,
+    "end_time": 905.63,
+    "start_frame": 21616,
+    "end_frame": 21735,
+    "text": "On the other side, the maintenance ladder leads straight up to the clock mechanism."
+  },
+  {
+    "scene": 8,
+    "start_time": 905.1,
+    "end_time": 911.5,
+    "start_frame": 21722,
+    "end_frame": 21876,
+    "text": "Beneath the gap, swinging like the blade of a colossal guillotine, is the five-ton bronze pendulum bob."
+  },
+  {
+    "scene": 9,
+    "start_time": 913.5,
+    "end_time": 919.36,
+    "start_frame": 21924,
+    "end_frame": 22064,
+    "text": "The wind on the exterior ledge of Saint Jude is ferocious enough to tear the breath from your throat."
+  },
+  {
+    "scene": 9,
+    "start_time": 918.74,
+    "end_time": 927.39,
+    "start_frame": 22049,
+    "end_frame": 22257,
+    "text": "Six hundred feet below you, Highcrest looks like a dark, sprawling maze of wet charcoal and flickering yellow tram lights."
+  },
+  {
+    "scene": 9,
+    "start_time": 923.98,
+    "end_time": 926.48,
+    "start_frame": 22175,
+    "end_frame": 22235,
+    "text": "The entire Under-City is waking up."
+  },
+  {
+    "scene": 9,
+    "start_time": 929.21,
+    "end_time": 937.92,
+    "start_frame": 22301,
+    "end_frame": 22510,
+    "text": "In thirty minutes, millions of citizens will begin their morning march with heads bowed, raincoats dripping, and chins locked toward the mud."
+  },
+  {
+    "scene": 9,
+    "start_time": 934.45,
+    "end_time": 939.76,
+    "start_frame": 22426,
+    "end_frame": 22554,
+    "text": "For the first time in your entire eighteen years of life, you do not look down."
+  },
+  {
+    "scene": 9,
+    "start_time": 939.69,
+    "end_time": 943.53,
+    "start_frame": 22552,
+    "end_frame": 22644,
+    "text": "You plant your sneakers firmly on the stone balustrade."
+  },
+  {
+    "scene": 9,
+    "start_time": 944.93,
+    "end_time": 947.84,
+    "start_frame": 22678,
+    "end_frame": 22748,
+    "text": "You grab the iron lightning rod for balance."
+  },
+  {
+    "scene": 9,
+    "start_time": 950.17,
+    "end_time": 952.0,
+    "start_frame": 22804,
+    "end_frame": 22847,
+    "text": "And you lift your chin."
+  },
+  {
+    "scene": 9,
+    "start_time": 955.4,
+    "end_time": 956.72,
+    "start_frame": 22929,
+    "end_frame": 22961,
+    "text": "Thirty degrees."
+  },
+  {
+    "scene": 9,
+    "start_time": 960.64,
+    "end_time": 962.13,
+    "start_frame": 23055,
+    "end_frame": 23091,
+    "text": "Sixty degrees."
+  },
+  {
+    "scene": 9,
+    "start_time": 965.88,
+    "end_time": 968.79,
+    "start_frame": 23181,
+    "end_frame": 23250,
+    "text": "Ninety degrees straight toward the heavens."
+  },
+  {
+    "scene": 9,
+    "start_time": 971.12,
+    "end_time": 976.0,
+    "start_frame": 23306,
+    "end_frame": 23424,
+    "text": "The view takes your breath away so completely you forget how to exhale."
+  },
+  {
+    "scene": 9,
+    "start_time": 976.36,
+    "end_time": 981.02,
+    "start_frame": 23432,
+    "end_frame": 23544,
+    "text": "The morning sun has just crested the eastern rim of the mountain range."
+  },
+  {
+    "scene": 9,
+    "start_time": 981.6,
+    "end_time": 988.33,
+    "start_frame": 23558,
+    "end_frame": 23719,
+    "text": "A colossal tidal wave of pure, unadulterated golden light washes across the upper atmosphere."
+  },
+  {
+    "scene": 9,
+    "start_time": 986.83,
+    "end_time": 993.82,
+    "start_frame": 23684,
+    "end_frame": 23851,
+    "text": "The sky is not gray; it is a radiant tapestry of violet, burnt orange, and brilliant turquoise."
+  },
+  {
+    "scene": 9,
+    "start_time": 992.07,
+    "end_time": 1000.7,
+    "start_frame": 23809,
+    "end_frame": 24016,
+    "text": "Above the thick, churning blanket of man-made factory soot, the crystal spires of the Directorate glisten like towers carved from diamonds."
+  },
+  {
+    "scene": 9,
+    "start_time": 997.31,
+    "end_time": 1006.15,
+    "start_frame": 23935,
+    "end_frame": 24147,
+    "text": "You can see solar sails unfolding like golden butterflies, catching the morning warmth stolen from your people for over half a century."
+  },
+  {
+    "scene": 9,
+    "start_time": 1002.55,
+    "end_time": 1010.85,
+    "start_frame": 24061,
+    "end_frame": 24260,
+    "text": "Tears sting your eyes\u2014not from sadness, but from the raw, blinding magnificence of a world you were never supposed to know existed."
+  },
+  {
+    "scene": 9,
+    "start_time": 1007.79,
+    "end_time": 1015.96,
+    "start_frame": 24186,
+    "end_frame": 24382,
+    "text": "\"The transmitter leads are connected!\" Maya yells over the howl of the gale, kneeling beside the master broadcast antenna."
+  },
+  {
+    "scene": 9,
+    "start_time": 1013.02,
+    "end_time": 1015.47,
+    "start_frame": 24312,
+    "end_frame": 24371,
+    "text": "\"I need the master circuit bridge!\""
+  },
+  {
+    "scene": 9,
+    "start_time": 1018.26,
+    "end_time": 1021.24,
+    "start_frame": 24438,
+    "end_frame": 24509,
+    "text": "You pull the notched brass coin from your pocket."
+  },
+  {
+    "scene": 10,
+    "start_time": 1027.5,
+    "end_time": 1033.17,
+    "start_frame": 24660,
+    "end_frame": 24796,
+    "text": "Down in the grand central plaza of Highcrest City, the morning shift had just begun."
+  },
+  {
+    "scene": 10,
+    "start_time": 1030.94,
+    "end_time": 1035.23,
+    "start_frame": 24742,
+    "end_frame": 24845,
+    "text": "Ten thousand commuters were marching across the wet flagstones."
+  },
+  {
+    "scene": 10,
+    "start_time": 1034.38,
+    "end_time": 1037.12,
+    "start_frame": 24825,
+    "end_frame": 24890,
+    "text": "In the vocational academy, Mr."
+  },
+  {
+    "scene": 10,
+    "start_time": 1037.81,
+    "end_time": 1040.32,
+    "start_frame": 24907,
+    "end_frame": 24967,
+    "text": "Henderson was opening his grade book."
+  },
+  {
+    "scene": 10,
+    "start_time": 1041.25,
+    "end_time": 1051.47,
+    "start_frame": 24990,
+    "end_frame": 25235,
+    "text": "In the bread line on Seventh Avenue, your mother was pulling her woolen shawl tighter around her throat, staring patiently at the wet cobblestones between her shoes."
+  },
+  {
+    "scene": 10,
+    "start_time": 1044.69,
+    "end_time": 1050.79,
+    "start_frame": 25072,
+    "end_frame": 25219,
+    "text": "And then, simultaneously, from six million throats across the entire valley:"
+  },
+  {
+    "scene": 10,
+    "start_time": 1048.12,
+    "end_time": 1048.82,
+    "start_frame": 25155,
+    "end_frame": 25171,
+    "text": "CLICK."
+  },
+  {
+    "scene": 10,
+    "start_time": 1051.56,
+    "end_time": 1052.25,
+    "start_frame": 25237,
+    "end_frame": 25254,
+    "text": "CLICK."
+  },
+  {
+    "scene": 10,
+    "start_time": 1055.0,
+    "end_time": 1055.69,
+    "start_frame": 25320,
+    "end_frame": 25336,
+    "text": "CLICK."
+  },
+  {
+    "scene": 10,
+    "start_time": 1058.44,
+    "end_time": 1059.13,
+    "start_frame": 25402,
+    "end_frame": 25419,
+    "text": "CLICK."
+  },
+  {
+    "scene": 10,
+    "start_time": 1061.88,
+    "end_time": 1068.32,
+    "start_frame": 25485,
+    "end_frame": 25639,
+    "text": "A cascading wave of sharp mechanical snaps rippled through the streets like the cracking of winter ice."
+  },
+  {
+    "scene": 10,
+    "start_time": 1065.31,
+    "end_time": 1067.98,
+    "start_frame": 25567,
+    "end_frame": 25631,
+    "text": "The heavy iron collars sprang open."
+  },
+  {
+    "scene": 10,
+    "start_time": 1068.75,
+    "end_time": 1081.21,
+    "start_frame": 25650,
+    "end_frame": 25949,
+    "text": "Six million cast-iron rings slipped from six million bruised necks and clattered against the pavement, bouncing into gutters, rolling across tram tracks, and sinking into storm drains."
+  },
+  {
+    "scene": 10,
+    "start_time": 1072.19,
+    "end_time": 1076.75,
+    "start_frame": 25732,
+    "end_frame": 25841,
+    "text": "A profound, breathless silence fell over the entire metropolis."
+  },
+  {
+    "scene": 10,
+    "start_time": 1075.62,
+    "end_time": 1080.29,
+    "start_frame": 25815,
+    "end_frame": 25926,
+    "text": "The only sound was the patter of raindrops on empty cobblestones."
+  },
+  {
+    "scene": 10,
+    "start_time": 1079.06,
+    "end_time": 1086.27,
+    "start_frame": 25897,
+    "end_frame": 26070,
+    "text": "In the middle of the bread line, your mother felt the unbearable weight lift from her throat for the first time in thirty years."
+  },
+  {
+    "scene": 10,
+    "start_time": 1082.5,
+    "end_time": 1086.25,
+    "start_frame": 25980,
+    "end_frame": 26070,
+    "text": "She reached up a trembling hand and touched her bare skin."
+  },
+  {
+    "scene": 10,
+    "start_time": 1085.94,
+    "end_time": 1096.51,
+    "start_frame": 26062,
+    "end_frame": 26316,
+    "text": "Above her, through the great fracture in the artificial smog ceiling created by the exploding transmitter, the very first beam of golden morning sunlight pierced the gloom."
+  },
+  {
+    "scene": 10,
+    "start_time": 1089.38,
+    "end_time": 1095.62,
+    "start_frame": 26145,
+    "end_frame": 26294,
+    "text": "It struck the wet pavement like a spotlight, reflecting off puddles in brilliant amber sparks."
+  },
+  {
+    "scene": 10,
+    "start_time": 1092.81,
+    "end_time": 1093.7,
+    "start_frame": 26227,
+    "end_frame": 26248,
+    "text": "Slowly."
+  },
+  {
+    "scene": 10,
+    "start_time": 1096.25,
+    "end_time": 1097.42,
+    "start_frame": 26310,
+    "end_frame": 26338,
+    "text": "Hesitantly."
+  },
+  {
+    "scene": 10,
+    "start_time": 1099.69,
+    "end_time": 1101.94,
+    "start_frame": 26392,
+    "end_frame": 26446,
+    "text": "Fearing the sirens that never came."
+  },
+  {
+    "scene": 10,
+    "start_time": 1103.12,
+    "end_time": 1105.19,
+    "start_frame": 26475,
+    "end_frame": 26524,
+    "text": "Your mother lifted her chin."
+  },
+  {
+    "scene": 10,
+    "start_time": 1106.56,
+    "end_time": 1109.9,
+    "start_frame": 26557,
+    "end_frame": 26637,
+    "text": "Beside her, a gruff baker lifted his chin."
+  },
+  {
+    "scene": 10,
+    "start_time": 1110.0,
+    "end_time": 1116.69,
+    "start_frame": 26640,
+    "end_frame": 26800,
+    "text": "Across the street, Garrett and his classmates stepped out onto the school steps and lifted their chins."
+  },
+  {
+    "scene": 10,
+    "start_time": 1113.44,
+    "end_time": 1119.05,
+    "start_frame": 26722,
+    "end_frame": 26857,
+    "text": "Six million human beings raised their eyes to the sky at the exact same moment."
+  },
+  {
+    "scene": 10,
+    "start_time": 1116.88,
+    "end_time": 1119.25,
+    "start_frame": 26805,
+    "end_frame": 26862,
+    "text": "They saw the golden clouds."
+  },
+  {
+    "scene": 10,
+    "start_time": 1120.31,
+    "end_time": 1123.14,
+    "start_frame": 26887,
+    "end_frame": 26955,
+    "text": "They saw the endless sapphire sky."
+  },
+  {
+    "scene": 10,
+    "start_time": 1123.75,
+    "end_time": 1130.66,
+    "start_frame": 26970,
+    "end_frame": 27135,
+    "text": "High atop the clocktower, standing side by side in the morning wind, you and Maya look out over the awakened city."
+  },
+  {
+    "scene": 10,
+    "start_time": 1127.19,
+    "end_time": 1134.69,
+    "start_frame": 27052,
+    "end_frame": 27232,
+    "text": "You smile, slip your hands into the front pocket of your blue hoodie, and whisper to the wind: \"Good morning, Highcrest.\""
+  },
+  {
+    "scene": 10,
+    "start_time": 1130.62,
+    "end_time": 1139.5,
+    "start_frame": 27135,
+    "end_frame": 27348,
+    "text": "If you woke up tomorrow morning in a city where one basic human action was completely forbidden\u2014looking up, speaking above a whisper, or opening your front window\u2014which rule would you break first, and how long do you think you could survive before they caught you?"
+  },
+  {
+    "scene": 10,
+    "start_time": 1134.06,
+    "end_time": 1136.55,
+    "start_frame": 27217,
+    "end_frame": 27277,
+    "text": "Let me know in the comments below!"
+  }
+]
