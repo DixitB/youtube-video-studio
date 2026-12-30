@@ -1,0 +1,889 @@
+/* The workspace's own styles: the chat, the column of edits and the player. Every rule is under [data-workspace] so
+   the other pages that share simple.css, such as the skill editor, stay as they are. */
+
+/* Leave the full line for the draft. The controls stay in place below it. */
+[data-workspace] .composer-input > .composer-box {
+  --composer-surface: #202020;
+  padding: 0 8px 8px 7px; border-radius: 16px; background: var(--composer-surface);
+}
+/* The draft and its attached rows share one edge. A click only places the caret. */
+[data-workspace] .composer-input:has(.composer-message > textarea:focus:not([data-quiet-focus])) {
+  --composer-border: #737375;
+}
+[data-workspace] .composer-input > :where(.composer-box:not(.is-recording, .first-edit-hint), .composer-aim-line, .composer-files) {
+  border-color: var(--composer-border, #2c2c2e);
+  transition: border-color .14s ease;
+}
+[data-workspace] .composer-input > :is(.composer-aim-line, .composer-files, .composer-ask) + .composer-box {
+  border-top-left-radius: 0; border-top-right-radius: 0;
+}
+[data-workspace] .composer-box .composer-row { margin: 0 5px 0 6px; }
+[data-workspace] .composer-box .composer-message { min-height: 57px; }
+[data-workspace] .composer-box .composer-message > * { padding: 10px 0 7px; }
+[data-workspace] .composer-timestamp { background: var(--composer-surface); }
+[data-workspace] .composer-actions .composer-timeline-label,
+[data-workspace] .composer-actions .composer-aim-line {
+  min-width: 0; font-size: 12px; line-height: 17px; color: var(--color-muted); font-variant-numeric: tabular-nums;
+}
+[data-workspace] .composer-actions .composer-aim-line { border: 0; margin: 0; padding: 0; background: none; }
+[data-workspace] .composer-actions .composer-aim { gap: 3px; padding: 0 1px 0 7px; min-height: 24px; background: #2d2d2d; }
+[data-workspace] .composer-actions .composer-aim:is(:hover, :focus-within) { background: #363636; }
+[data-workspace] .composer-actions .composer-aim-clear { width: 21px; height: 21px; }
+[data-workspace] .composer-actions :is(.composer-aim-name, .composer-aim-time) { white-space: normal; }
+/* A precise range can use two lines for the clocks inside the 32px action row.
+   Keep its label beside them so it never pushes the buttons down. */
+[data-workspace] .composer-actions .composer-timeline-label:has(.composer-aim-time) { display: flex; align-items: center; gap: 4px; }
+[data-workspace] .composer-actions .composer-aim-name { overflow: visible; }
+[data-workspace] .composer-actions .composer-aim-time {
+  min-width: 0; max-width: 100%; margin: 0; padding: 0; font-size: 12px; line-height: 14px; text-align: left;
+}
+[data-workspace] .composer-box.is-voice-only { padding-top: 8px; }
+
+/* Workspace composer additions (single-line row-named aim line, timestamp chips, question panel over the box). */
+[data-workspace] .composer-transfer { display: flex; align-items: center; gap: 6px; padding: 3px 0 5px;
+  font-size: 12px; line-height: 1.4; color: var(--color-muted); }
+[data-workspace] .composer-transfer svg { flex: none; }
+[data-workspace] .composer-aim-name { display: flex; align-items: center; gap: 5px; flex: 1 1 auto; min-width: 0; }
+[data-workspace] .composer-aim-wrap { display: flex; align-items: center; gap: 7px; flex: 1 1 auto; min-width: 0; }
+[data-workspace] .composer-aim-badge { flex: none; display: inline-flex; align-items: center; height: 18px; color: var(--color-muted); }
+[data-workspace] .composer-aim-row { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+[data-workspace] .composer-aim-row:empty { display: none; }
+[data-workspace] .composer-aim-rowcopy { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
+[data-workspace] .composer-aim-rowcopy > .edit-row-time { min-width: 0; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, .07); font-size: 11px; line-height: 15px; color: var(--color-muted); }
+[data-workspace] .composer-aim-rowcopy > .edit-row-time.is-need { background: color-mix(in srgb, var(--color-warn) 16%, transparent); color: var(--color-warn); font-weight: 600; }
+[data-workspace] .composer-aim-rowcopy > .edit-version { flex: none; padding: 0 5px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: 10.5px; font-weight: 500; line-height: 16px; color: var(--color-muted); opacity: 1; }
+/* Keep the amber timestamp pill unclipped inside .composer-aim-name's overflow: hidden box (list rows use negative margins to align digits). */
+[data-workspace] .composer-aim-row .simple-pass-time { flex: none; white-space: nowrap; }
+[data-workspace] .composer-aim-row .simple-pass-time.is-need { margin: 0; }
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row:not(:empty)) .composer-aim-plain { display: none; }
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row:empty) .composer-aim-row-time { display: none; }
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row .edit-row-time),
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row .simple-pass-time) { gap: 7px; }
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row .edit-row-time) .composer-aim-row-time,
+[data-workspace] .composer-aim-wrap:has(.composer-aim-row .simple-pass-time) .composer-aim-row-time { display: none; }
+[data-workspace] .composer-aim-row-time { flex: none; margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--color-dim); font-variant-numeric: tabular-nums; }
+/* The open row's words keep to one line; longer ones open in full on a click and fold on the next. */
+[data-workspace] .composer-aim-words { display: block; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; line-height: 18px; text-align: left;
+  white-space: normal; overflow-wrap: anywhere; color: var(--color-fg); opacity: 1; cursor: default; }
+[data-workspace] .composer-aim-words:enabled { cursor: pointer; }
+[data-workspace] .composer-aim-words > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-workspace] .composer-aim-words[aria-expanded="true"] > span { display: block; white-space: normal; overflow: visible; text-overflow: clip; }
+/* Opened, what stands beside the words stays on their first line. */
+[data-workspace] .composer-aim:has(.composer-aim-words[aria-expanded="true"]) { align-items: flex-start; padding-block: 5px; }
+[data-workspace] .composer-aim:has(.composer-aim-words[aria-expanded="true"]) :is(.composer-aim-wrap, .composer-aim-row, .composer-aim-rowcopy) { align-items: flex-start; }
+[data-workspace] .composer-aim:has(.composer-aim-words[aria-expanded="true"]) > .composer-aim-clear { margin-block: -2px; }
+
+/* Keep the reply box and choices within reach when the question is longer than the window. */
+[data-workspace] .composer-ask { display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; min-width: 0; margin-bottom: calc(-1 * var(--model-row-gap, 9px)); padding: 10px 13px 11px;
+  border: 1px solid var(--composer-border, #2c2c2e); border-bottom: 0; transition: border-color .14s ease;
+  border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--color-warn) 3%, var(--color-panel)); }
+[data-workspace] .composer-ask + :is(.composer-aim-line, .composer-files) { border-radius: 0; }
+/* Optional double-check switch in the message box for edits, timestamped requests, and revisions. */
+[data-workspace] .composer-double-check-sep {
+  flex: none; width: 1px; height: 11px; margin: 0; background: rgb(255 255 255 / 9%);
+}
+[data-workspace] .composer-double-check {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  height: 26px; padding: 0 7px 0 9px; border: 0; border-radius: 999px;
+  background-color: transparent; color: var(--color-dim); opacity: .82;
+  font: inherit; font-size: 11.5px; font-weight: 450; line-height: 1; white-space: nowrap; cursor: pointer;
+  box-shadow: inset 0 0 0 1px transparent, inset 0 1px 0 transparent, 0 1px 10px transparent;
+  transition: background-color .18s cubic-bezier(.22, 1, .36, 1), color .18s ease, opacity .18s ease, box-shadow .22s ease, transform .12s cubic-bezier(.22, 1, .36, 1);
+}
+[data-workspace] .composer-double-check-sheen {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+}
+[data-workspace] .composer-double-check-sheen::before {
+  content: ""; position: absolute; inset: -1px 0; width: 58%;
+  background: linear-gradient(108deg, transparent 0%, rgb(242 226 255 / 34%) 48%, rgb(210 176 248 / 12%) 72%, transparent 100%);
+  transform: translateX(-165%) skewX(-18deg); opacity: 0;
+}
+[data-workspace] .composer-double-check::after {
+  content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--color-accent-soft) 82%, white);
+  opacity: 0;
+}
+[data-workspace] .composer-double-check-full,
+[data-workspace] .composer-double-check-short { position: relative; }
+[data-workspace] .composer-double-check:is(:hover, :focus-visible):not(:disabled, .is-on) {
+  background-color: rgb(255 255 255 / 5%); color: var(--color-fg); opacity: 1;
+}
+[data-workspace] .composer-double-check:is(:hover, :focus-visible):not(:disabled, .is-on) .composer-double-check-sw {
+  background-color: rgb(255 255 255 / 20%);
+}
+[data-workspace] .composer-double-check:active:not(:disabled) { transform: scale(.965); }
+[data-workspace] .composer-double-check:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+[data-workspace] .composer-double-check.is-on {
+  background-color: color-mix(in srgb, var(--color-accent) 26%, transparent);
+  color: #f2ebfc; font-weight: 500; opacity: 1;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent-soft) 50%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 9%),
+    0 1px 10px rgb(116 69 184 / 26%);
+}
+[data-workspace] .composer-double-check.is-on:is(:hover, :focus-visible):not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent-soft) 68%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 1px 12px rgb(116 69 184 / 34%);
+}
+[data-workspace] .composer-double-check:disabled { opacity: .45; cursor: default; }
+[data-workspace] .composer-double-check-short { display: none; }
+[data-workspace] .composer-double-check-sw {
+  position: relative; flex: none; width: 20px; height: 12px; border-radius: 999px;
+  background-color: rgb(255 255 255 / 14%); box-shadow: 0 0 8px transparent;
+  transition: background-color .18s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease;
+}
+[data-workspace] .composer-double-check-sw::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%;
+  transform: translateX(0); transform-origin: center;
+  background-color: rgb(255 255 255 / 50%); box-shadow: 0 1px 2px transparent;
+  transition: transform .18s cubic-bezier(.22, 1, .36, 1), background-color .16s ease, box-shadow .18s ease;
+}
+[data-workspace] .composer-double-check.is-on .composer-double-check-sw {
+  background-color: var(--color-accent-soft);
+  box-shadow: 0 0 8px rgb(184 154 218 / 38%);
+}
+[data-workspace] .composer-double-check.is-on .composer-double-check-sw::after {
+  transform: translateX(8px); background-color: #191224;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 45%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .composer-double-check.is-on {
+    transition: color .18s ease, opacity .18s ease, background-color .16s ease, box-shadow .16s ease;
+    animation: double-check-pill-on 440ms cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-workspace] .composer-double-check.is-on::after {
+    animation: double-check-ring-on 520ms cubic-bezier(.16, 1, .3, 1);
+  }
+  [data-workspace] .composer-double-check.is-on .composer-double-check-sheen::before {
+    animation: double-check-sheen 480ms 35ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  [data-workspace] .composer-double-check.is-on .composer-double-check-sw {
+    transition: none;
+    animation: double-check-track-on 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-workspace] .composer-double-check.is-on .composer-double-check-sw::after {
+    transition: none;
+    animation: double-check-knob-on 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+@keyframes double-check-pill-on {
+  0% {
+    transform: scale(.965);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent, inset 0 1px 0 transparent, 0 1px 10px transparent;
+  }
+  34% {
+    transform: scale(1.03);
+    background-color: color-mix(in srgb, var(--color-accent) 34%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--color-accent-soft) 86%, white),
+      inset 0 1px 0 rgb(255 255 255 / 22%),
+      0 1px 14px rgb(146 102 214 / 42%);
+  }
+  72% { transform: scale(.996); }
+  100% {
+    transform: scale(1);
+    background-color: color-mix(in srgb, var(--color-accent) 26%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--color-accent-soft) 50%, transparent),
+      inset 0 1px 0 rgb(255 255 255 / 9%),
+      0 1px 10px rgb(116 69 184 / 26%);
+  }
+}
+@keyframes double-check-ring-on {
+  0% { inset: 0; opacity: 0; }
+  12% { inset: -.5px; opacity: .7; }
+  100% { inset: -7px; opacity: 0; }
+}
+@keyframes double-check-sheen {
+  0% { transform: translateX(-165%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 1; }
+  78% { opacity: .82; }
+  100% { transform: translateX(290%) skewX(-18deg); opacity: 0; }
+}
+@keyframes double-check-track-on {
+  0% { background-color: rgb(255 255 255 / 14%); box-shadow: 0 0 0 transparent; }
+  22% { background-color: color-mix(in srgb, var(--color-accent-soft) 72%, white); box-shadow: 0 0 10px rgb(216 190 246 / 74%); }
+  100% { background-color: var(--color-accent-soft); box-shadow: 0 0 8px rgb(184 154 218 / 38%); }
+}
+@keyframes double-check-knob-on {
+  0% { transform: translateX(0) scaleX(1) scaleY(1); background-color: rgb(255 255 255 / 60%); }
+  14% { transform: translateX(2px) scaleX(1.28) scaleY(.88); background-color: rgb(255 255 255 / 72%); }
+  28% { transform: translateX(4.8px) scaleX(1.32) scaleY(.86); background-color: #191224; }
+  62% { transform: translateX(8.6px) scaleX(.92) scaleY(1.05); background-color: #191224; }
+  100% { transform: translateX(8px) scaleX(1) scaleY(1); background-color: #191224; }
+}
+@container (min-width: 415px) and (max-width: 458px) {
+  [data-workspace] .composer-actions:has(.composer-picked-target, .composer-aim-line, .composer-timeline-label .composer-aim-time) .composer-double-check-full { display: none; }
+  [data-workspace] .composer-actions:has(.composer-picked-target, .composer-aim-line, .composer-timeline-label .composer-aim-time) .composer-double-check-short { display: inline; }
+}
+/* At narrow widths, keep Double-check on its own row for every edit target so long ranges never wrap the send buttons
+   or shift the typing line and controls when switching between Whole video, a frame, a range, and a revision. */
+@container (max-width: 414px) {
+  [data-workspace] .composer-actions:has(.composer-double-check) {
+    flex-wrap: wrap; row-gap: 0;
+  }
+  [data-workspace] .composer-actions:has(.composer-double-check)::after {
+    content: ""; order: 1; flex-basis: 100%; height: 0;
+  }
+  [data-workspace] .composer-actions:has(.composer-double-check) > :is(.composer-picked-target, .composer-aim-line, .composer-timeline-label) {
+    max-width: calc(100% - 112px);
+  }
+  [data-workspace] .composer-actions:has(.composer-double-check):has(> svg) > :is(.composer-picked-target, .composer-aim-line, .composer-timeline-label) {
+    max-width: calc(100% - 132px);
+  }
+  [data-workspace] .composer-double-check-sep { display: none; }
+  [data-workspace] .composer-double-check {
+    order: 2; margin: 4px 0 0 0;
+  }
+  [data-workspace] .composer-double-check .composer-double-check-full { display: inline; }
+  [data-workspace] .composer-double-check .composer-double-check-short { display: none; }
+}
+[data-workspace] .request-limit-hint { display: flex; align-items: center; gap: 7px; margin-top: 4px; padding: 6px 5px 2px 0;
+  border-top: 1px solid var(--color-seam); font-size: 11.5px; line-height: 1.35; color: var(--color-muted); }
+[data-workspace] .request-limit-hint .simple-link { margin-left: auto; font-size: inherit; color: var(--color-fg); }
+.composer-blocked-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+[data-workspace] .composer-ask-head { flex: none; display: flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--text-detail); color: var(--color-warn); }
+[data-workspace] .composer-ask-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--color-warn); }
+[data-workspace] .composer-ask-label { flex: 1 1 auto; display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+[data-workspace] .composer-ask-subject { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--color-fg); }
+[data-workspace] .composer-ask-subject.is-link {
+  flex: 0 1 auto; overflow: hidden; padding: 1px 5px; margin: 0 -2px; border: 0; border-radius: 5px;
+  background: transparent; font: inherit; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+[data-workspace] .composer-ask-subject.is-link:is(:hover, :focus-visible) { background: rgb(255 255 255 / 9%); }
+[data-workspace] .composer-ask-subject.is-link:is(:hover, :focus-visible) .composer-ask-time { color: var(--color-muted); }
+[data-workspace] .composer-ask-subject.is-link:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--color-focus); }
+[data-workspace] .composer-ask-subject.is-link.is-active { background: rgb(255 255 255 / 11%); }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .composer-ask-subject.is-link { transition: none; }
+}
+[data-workspace] .composer-ask-subject-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-workspace] .composer-ask-time { flex: none; font-size: 11px; font-family: var(--font-time); color: var(--color-dim); font-variant-numeric: tabular-nums; }
+[data-workspace] .composer-ask-count { flex: none; font-variant-numeric: tabular-nums; }
+[data-workspace] .composer-ask-open { flex: none; font-size: var(--text-detail); }
+[data-workspace] .composer-ask-clear { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; margin: -3px -5px -3px 0; padding: 0; border: 0;
+  border-radius: 5px; background: none; color: var(--color-dim); cursor: pointer; }
+[data-workspace] .composer-ask-clear:hover:not(:disabled) { background: var(--color-line); color: var(--color-fg); }
+[data-workspace] .composer-ask-clear:disabled { opacity: .5; cursor: default; }
+[data-workspace] .composer-ask-text { min-height: 1.45em; overflow-y: auto; margin: 5px 0 0; font-size: 13px; line-height: 1.45; color: var(--color-fg); overflow-wrap: anywhere; white-space: pre-wrap; }
+[data-workspace] .composer-ask-choices { flex: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+/* An answer to pick is a soft pill with no outline. */
+[data-workspace] .composer-ask-choice { max-width: 100%; padding: 4px 11px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 7%); color: var(--color-fg);
+  font-size: 12.5px; font-weight: 500; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; transition: background-color .12s ease; }
+[data-workspace] .composer-ask-choice:is(:hover, :focus-visible):not(:disabled) { background: rgb(255 255 255 / 12%); }
+[data-workspace] .composer-ask-choice:disabled { opacity: .5; cursor: default; }
+
+/* No horizontal dividers across the chat: bubbles separate its parts. */
+[data-workspace] .simple-workspace .composer-dock { border-top: 0; }
+[data-workspace] .simple-target + .composer-dock { border-top: 0; padding-top: 12px; }
+
+/* Shift + click timeline hover hint. */
+[data-workspace] .simple-timeline-add { display: block; padding: 6px 10px 7px; border-top: 1px solid var(--color-line); text-align: left; font-size: 12px; line-height: 1.35; color: var(--color-fg); }
+
+/* Text rhythm: a little more air between turns, and Scarlet's replies a touch softer than the editor's own words, so
+   who said what reads at a glance. */
+[data-workspace] .simple-chat { gap: 20px; }
+[data-workspace] p.said,
+[data-workspace] .queue-bubble-text { font-size: 15px; line-height: 1.52; }
+[data-workspace] .simple-msg.from-scarlet p,
+[data-workspace] .req-say:not(.is-yours, .is-quiet, .is-note, .is-bad) { color: #c8c8c8; line-height: 1.6; }
+[data-workspace] .simple-msg.from-scarlet.is-failed > p.said { color: var(--color-bad); }
+[data-workspace] .simple-header h1 { letter-spacing: -.01em; }
+
+/* Anchor to the header so the report fits even at the sidebar's minimum width. */
+[data-workspace] .simple-rail:has(.project-usage),
+[data-workspace] .simple-header:has(.project-usage) { z-index: 40; }
+[data-workspace] .project-usage {
+  position: absolute; top: calc(100% - 4px); left: 12px; width: min(268px, calc(100vw - 24px));
+  display: flex; flex-direction: column; max-height: min(75dvh, 560px); outline: none;
+  padding: 15px 16px 14px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%); font-size: var(--text-detail); line-height: 18px; color: var(--color-muted);
+  font-variant-numeric: tabular-nums; text-align: left;
+}
+[data-workspace] .project-usage.is-expanded { width: min(368px, calc(100vw - 24px)); }
+[data-workspace] .project-usage.is-expanded.is-priced { width: min(396px, calc(100vw - 24px)); }
+@container workspace-header (min-width: 292px) {
+  [data-workspace] .project-usage:not(.is-expanded) { left: auto; right: 12px; }
+}
+@container workspace-header (min-width: 420px) {
+  [data-workspace] .project-usage.is-expanded { left: auto; right: 12px; }
+}
+[data-workspace] .project-usage-title { display: flex; align-items: baseline; justify-content: space-between; }
+[data-workspace] .project-usage-title h2 { font-size: 13px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--color-fg); }
+[data-workspace] .project-usage dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 14px 0 10px; }
+[data-workspace] .project-usage dl.is-three { justify-content: space-between; gap: 12px; max-width: 248px; }
+[data-workspace] .project-usage dl:has(+ .project-usage-requests, + .project-usage-footer-wrap) { margin-bottom: 14px; }
+[data-workspace] .project-usage dl:last-child,
+[data-workspace] .project-usage-meta:last-child { margin-bottom: 0; }
+[data-workspace] .project-usage dl > div { display: flex; flex-direction: column-reverse; }
+[data-workspace] .project-usage :is(dt, dd) { white-space: nowrap; }
+[data-workspace] .project-usage dt { margin-top: 2px; font-size: var(--text-detail); line-height: 16px; color: var(--color-muted); }
+[data-workspace] .project-usage dd { color: var(--color-fg); font-size: 21px; line-height: 24px; font-weight: 550; letter-spacing: -.025em; }
+[data-workspace] .project-usage dl.is-three dd { font-size: 18px; line-height: 22px; }
+[data-workspace] .project-usage-meta { margin: 0 0 14px; font-size: var(--text-detail); line-height: 16px; color: var(--color-muted); }
+[data-workspace] .project-usage-requests { min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--color-line); padding: 6px 0 4px; }
+[data-workspace] .project-usage table { width: 100%; text-align: right; border-collapse: separate; border-spacing: 0; }
+[data-workspace] .project-usage :is(th, td) { font-weight: 400; white-space: nowrap; padding: 5.5px 0 5.5px 14px; }
+[data-workspace] .project-usage th:first-child { width: 100%; max-width: 0; padding-left: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+[data-workspace] .project-usage tbody { color: var(--color-fg); }
+[data-workspace] .project-usage td.is-dim { color: var(--color-muted); }
+[data-workspace] .project-usage td.project-usage-cost { width: 58px; min-width: 58px; }
+[data-workspace] .project-usage-link {
+  display: inline-block; max-width: 100%; padding: 0 0 2px; margin-bottom: -2px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  vertical-align: bottom; cursor: pointer; text-decoration: none;
+}
+[data-workspace] .project-usage-link:is(:hover, :focus-visible) {
+  text-decoration: underline; text-decoration-color: var(--color-dim); text-underline-offset: 3px;
+}
+[data-workspace] .project-usage-more {
+  display: inline-block; padding: 5px 0 6px; border: 0; background: none;
+  color: var(--color-muted); font: inherit; font-weight: 500; cursor: pointer;
+}
+[data-workspace] .project-usage-more:is(:hover, :focus-visible) { color: var(--color-fg); }
+[data-workspace] .project-usage-other-wrap { margin-top: 2px; padding-top: 4px; border-top: 1px solid var(--color-line); }
+[data-workspace] .project-usage tr.project-usage-other { color: var(--color-muted); }
+[data-workspace] .project-usage tr.project-usage-other:has(+ .project-usage-sub) :is(th, td) { padding-bottom: 3px; }
+[data-workspace] .project-usage-toggle {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-left: -2px; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+[data-workspace] .project-usage-toggle svg { flex: none; color: var(--color-dim); }
+[data-workspace] .project-usage-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+[data-workspace] .project-usage-toggle:is(:hover, :focus-visible) { color: var(--color-fg); }
+[data-workspace] .project-usage-toggle:is(:hover, :focus-visible) svg { color: var(--color-fg); }
+[data-workspace] .project-usage-sub { color: var(--color-muted); }
+[data-workspace] .project-usage-sub :is(th, td) { padding-top: 2.5px; padding-bottom: 2.5px; }
+[data-workspace] .project-usage-sub th:first-child { padding-left: 15px; }
+[data-workspace] .project-usage-sub-label { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; min-width: 0; }
+[data-workspace] .project-usage-sub-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-workspace] .project-usage-count { flex: none; color: var(--color-dim); }
+[data-workspace] .project-usage-footer-wrap { border-top: 1px solid var(--color-line); padding-top: 6px; }
+[data-workspace] .project-usage-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: calc(100% + 12px); margin: 0 -6px -6px; padding: 6px; border: 0; border-radius: 6px;
+  background: none; color: var(--color-muted); font: inherit; font-weight: 500; cursor: pointer;
+}
+[data-workspace] .project-usage-footer:is(:hover, :focus-visible) { background: var(--color-hi-dim); color: var(--color-fg); }
+[data-workspace] .project-usage-footer svg { flex: none; color: var(--color-dim); transform: rotate(90deg); }
+[data-workspace] .project-usage-footer[aria-expanded="true"] svg { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .project-usage-toggle svg,
+  [data-workspace] .project-usage-footer svg { transition: transform 140ms ease-out; }
+}
+[data-workspace] .simple-rail[data-narrow] .project-usage { padding: 13px 14px; }
+@media (max-width: 420px) {
+  [data-workspace] .project-usage :is(th, td) { padding-left: 10px; }
+}
+
+/* Editor bubbles on the right, Scarlet's replies as plain text on the left. */
+[data-workspace] .unit > .unit-msg { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; margin: 0; padding: 4px 0 0; border: 0; background: none; }
+[data-workspace] .unit-bubble,
+[data-workspace] .simple-turn > .simple-msg.from-you,
+[data-workspace] .req-say.is-yours { --bubble: #2a2a2a; }
+[data-workspace] .unit-bubble { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 86%; min-width: 0; padding: 9px 14px; border-radius: 14px; background: var(--bubble); }
+[data-workspace] .unit > .unit-msg .unit-bubble > p { display: block; -webkit-line-clamp: unset; overflow: visible; color: var(--color-fg); }
+
+/* Quiet single-line reply reference above revision user bubbles. */
+[data-workspace] .rev-target { display: inline-flex; align-items: center; gap: 5px; max-width: 86%; min-width: 0; margin: 0; padding: 2px 6px 2px 5px; border: 0;
+  border-radius: 6px; background: transparent; color: var(--color-dim); font: inherit; font-size: 11.5px; line-height: 1.35; text-align: left; }
+[data-workspace] .queue-row > .rev-target { max-width: 100%; }
+[data-workspace] .rev-target > svg { flex: none; opacity: .75; }
+[data-workspace] .rev-target.is-link { cursor: pointer; transition: background .12s ease, color .12s ease; }
+[data-workspace] .rev-target.is-link:is(:hover, :focus-visible) { background: rgba(255, 255, 255, .07); color: var(--color-muted); }
+[data-workspace] .rev-target.is-link:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 1px; }
+[data-workspace] .rev-target.is-active { background: rgba(255, 255, 255, .08); color: var(--color-muted); }
+[data-workspace] .rev-target-action { flex: none; white-space: nowrap; color: var(--color-dim); }
+[data-workspace] .rev-target-time { flex: none; font: 11px var(--font-time); font-variant-numeric: tabular-nums; color: var(--color-dim); }
+[data-workspace] .rev-target-time.is-need { color: var(--color-warn); font-weight: 500; }
+[data-workspace] .rev-target-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); font-weight: 500; }
+[data-workspace] .rev-target.is-link:is(:hover, :focus-visible) .rev-target-title,
+[data-workspace] .rev-target.is-active .rev-target-title { color: var(--color-fg); }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .rev-target.is-link { transition: none; }
+}
+[data-workspace] .unit-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; min-width: 0; max-width: 100%; }
+[data-workspace] .unit-meta:not(:has(> :not(.unit-state:empty, .run-tokens.is-quiet))) { display: none; }
+/* A press on the editor's bubble shows nothing here, so it doesn't offer one: no hand and no lit bubble under the pointer. */
+[data-workspace] .unit-answer { flex: none; align-self: center; line-height: 19px; white-space: nowrap; }
+[data-workspace] .unit-bubble > .run-tokens.is-quiet { top: 0; bottom: 0; right: 0; }
+[data-workspace] .unit-bubble > .run-tokens.is-quiet:focus-visible { top: calc(100% + 2px); bottom: auto; }
+[data-workspace] .unit-meta > .unit-state:has(> .unit-dot) { height: 19px; }
+[data-workspace] .simple-turn > .simple-msg.from-you { align-self: flex-end; max-width: 86%; padding: 9px 14px; border: 0; border-radius: 14px; background: var(--bubble); }
+[data-workspace] .simple-turn > .simple-msg.from-you p { display: block; -webkit-line-clamp: unset; overflow: visible; color: var(--color-fg); }
+[data-workspace] .req-say.is-yours { display: block; -webkit-line-clamp: unset; overflow: visible; width: fit-content; max-width: 86%; margin-left: auto; padding: 9px 14px; border-left: 0; border-radius: 14px; background: var(--bubble); color: var(--color-fg); }
+/* Scarlet's closing summary shows in full without collapsing (the editor's ask, 2026-12-01). */
+[data-workspace] .req-said:not(.req-lead) > .req-say.said:not(.is-yours),
+[data-workspace] .simple-msg.from-scarlet .said { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* The one sentence Scarlet said before it began still folds at three. */
+[data-workspace] .req-lead .req-say.said { -webkit-line-clamp: 3; }
+
+/* Jump pill below Scarlet's finished reply: quiet monochrome chip with a play mark,
+   showing the edit's timestamp (`▶ 3:23`) or count (`▶ 4 edits`). */
+[data-workspace] .reply-jump-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 7px 0 5.5px;
+  border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px;
+  background: rgb(255 255 255 / 5%); color: var(--color-muted);
+  font: 500 11.5px/17px var(--font-time); font-variant-numeric: tabular-nums;
+  white-space: nowrap; user-select: none; -webkit-user-select: none; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+[data-workspace] .reply-jump-pill:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 11%); border-color: rgb(255 255 255 / 22%); color: var(--color-fg);
+}
+[data-workspace] .reply-jump-pill:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+[data-workspace] .reply-jump-pill.is-active {
+  background: rgb(255 255 255 / 13%); border-color: rgb(255 255 255 / 26%); color: var(--color-fg);
+}
+[data-workspace] .reply-jump-play { width: 8px; height: 8px; flex: none; opacity: .78; }
+[data-workspace] .reply-jump-pill:is(:hover, :focus-visible, .is-active) .reply-jump-play { opacity: 1; }
+[data-workspace] .reply-export-pill { padding-left: 6.5px; }
+[data-workspace] .reply-export-pill > svg { flex: none; opacity: .78; }
+[data-workspace] .reply-export-pill:is(:hover, :focus-visible) > svg { opacity: 1; }
+[data-workspace] .said-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+[data-workspace] .req-said > .said-trail { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .reply-jump-pill,
+  [data-workspace] .composer-double-check,
+  [data-workspace] .composer-double-check-sw,
+  [data-workspace] .composer-double-check-sw::after { transition: none; }
+  [data-workspace] .composer-double-check:active:not(:disabled) { transform: none; }
+}
+
+/* Created mix link card inside a thread: explicitly states a new mix was made and links straight to it. */
+[data-workspace] .created-mix-wrap { min-width: 0; }
+[data-workspace] .unit > .created-mix-wrap { margin-top: 12px; }
+[data-workspace] .created-mix-card {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0;
+  padding: 9px 11px; border: 1px solid rgb(255 255 255 / 11%); border-radius: 10px;
+  background: rgb(255 255 255 / 3.5%); color: var(--color-fg); text-align: left;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+[data-workspace] button.created-mix-card { cursor: pointer; }
+[data-workspace] button.created-mix-card:is(:hover, :focus-visible):not(:disabled) {
+  background: rgb(255 255 255 / 7%); border-color: rgb(255 255 255 / 21%);
+}
+[data-workspace] button.created-mix-card:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+[data-workspace] button.created-mix-card:disabled { opacity: .68; cursor: default; }
+[data-workspace] .created-mix-card.is-removed,
+[data-workspace] .created-mix-row.is-removed { opacity: .62; }
+[data-workspace] .created-mix-glyph {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px;
+  background: rgb(255 255 255 / 6%); color: var(--color-muted);
+  transition: background-color .12s ease, color .12s ease;
+}
+[data-workspace] .created-mix-glyph.is-compact { width: 24px; height: 24px; border-radius: 6px; }
+[data-workspace] :is(button.created-mix-card, button.created-mix-row):is(:hover, :focus-visible):not(:disabled) .created-mix-glyph {
+  background: rgb(255 255 255 / 11%); color: var(--color-fg);
+}
+[data-workspace] .created-mix-body {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+}
+[data-workspace] .created-mix-eyebrow {
+  font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--color-muted);
+}
+[data-workspace] .created-mix-title-line {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 6px;
+}
+[data-workspace] .created-mix-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--color-fg);
+}
+[data-workspace] .created-mix-aspect {
+  flex: none; font: 400 11px/1.35 var(--font-time); font-variant-numeric: tabular-nums;
+  color: var(--color-dim); white-space: nowrap;
+}
+[data-workspace] .created-mix-trailing {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; margin-left: 4px;
+}
+[data-workspace] .created-mix-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px;
+  background: rgb(255 255 255 / 7%); color: var(--color-muted);
+  font-size: 11px; font-weight: 500; line-height: 1.4; white-space: nowrap;
+}
+[data-workspace] .created-mix-badge.is-editing { padding-left: 6px; color: var(--color-fg); }
+[data-workspace] .created-mix-badge.is-editing .req-mark { width: 10px; height: 10px; }
+[data-workspace] .created-mix-badge.is-need { background: color-mix(in srgb, var(--color-warn) 14%, transparent); color: var(--color-warn); }
+[data-workspace] .created-mix-open {
+  font-size: 12px; font-weight: 500; color: var(--color-muted); white-space: nowrap;
+  transition: color .12s ease;
+}
+[data-workspace] :is(button.created-mix-card, button.created-mix-row):is(:hover, :focus-visible):not(:disabled) .created-mix-open {
+  color: var(--color-fg);
+}
+[data-workspace] .created-mix-status {
+  flex: none; font-size: 11.5px; color: var(--color-dim); white-space: nowrap;
+}
+[data-workspace] .created-mix-chev {
+  flex: none; display: inline-flex; color: var(--color-dim);
+  transition: color .12s ease, transform .12s ease;
+}
+[data-workspace] :is(button.created-mix-card, button.created-mix-row):is(:hover, :focus-visible):not(:disabled) .created-mix-chev {
+  color: var(--color-fg); transform: translateX(1px);
+}
+[data-workspace] .created-mix-group {
+  border: 1px solid rgb(255 255 255 / 11%); border-radius: 10px;
+  background: rgb(255 255 255 / 3%); overflow: hidden;
+}
+[data-workspace] .created-mix-group-head {
+  padding: 7px 11px; border-bottom: 1px solid var(--color-seam);
+  font-size: 11.5px; font-weight: 500; line-height: 1.35; color: var(--color-muted);
+}
+[data-workspace] .created-mix-list { display: flex; flex-direction: column; padding: 4px; gap: 2px; }
+[data-workspace] .created-mix-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0;
+  padding: 6px 7px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--color-fg); text-align: left; transition: background-color .12s ease;
+}
+[data-workspace] button.created-mix-row { cursor: pointer; }
+[data-workspace] button.created-mix-row:is(:hover, :focus-visible):not(:disabled) { background: rgb(255 255 255 / 7%); }
+[data-workspace] button.created-mix-row:focus-visible { outline: 1px solid var(--color-focus); outline-offset: -1px; }
+[data-workspace] button.created-mix-row:disabled { opacity: .68; cursor: default; }
+[data-workspace] .created-mix-error { margin: 6px 2px 0; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .created-mix-card,
+  [data-workspace] .created-mix-row,
+  [data-workspace] .created-mix-glyph,
+  [data-workspace] .created-mix-open,
+  [data-workspace] .created-mix-chev { transition: none; }
+  [data-workspace] :is(button.created-mix-card, button.created-mix-row):is(:hover, :focus-visible):not(:disabled) .created-mix-chev { transform: none; }
+}
+
+/* In-chat queued request bubbles: inline at the end of the chat scroll flow (no overlap). */
+[data-workspace] .queue-chat { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-height: 0; max-height: 34vh; overflow-y: auto;
+  padding: 8px 18px 10px; font-size: 12.5px; color: var(--color-muted); }
+[data-workspace] .simple-chat > .queue-chat { flex: none; max-height: none; overflow: visible; padding: 0; }
+[data-workspace] .queue-row { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; width: auto; max-width: 86%; min-width: 0; min-height: 0; padding: 0; border-radius: 0; }
+[data-workspace] .queue-row:hover,
+[data-workspace] .queue-row:focus-within { background: none; color: inherit; }
+[data-workspace] .queue-row.is-rewording { background: none; color: inherit; }
+[data-workspace] .queue-bubble { display: flex; flex-direction: column; gap: 6px; -webkit-line-clamp: unset; overflow: visible; margin: 0; padding: 9px 14px; border-radius: 14px;
+  background: #2a2a2a; font-size: 13px; line-height: 1.45; color: var(--color-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-workspace] .queue-bubble-text { margin: 0; }
+[data-workspace] .queue-target { display: inline-block; max-width: 100%; vertical-align: bottom; flex: none; margin-right: 7px; padding: 0 6px; border: 1px solid var(--color-line); border-radius: 4px; font-size: 11.5px; line-height: inherit; color: var(--color-muted); }
+[data-workspace] .queue-text { flex: none; overflow: visible; text-overflow: clip; white-space: inherit; }
+[data-workspace] .queue-foot { display: flex; max-width: 100%; align-items: center; gap: 2px; min-height: 20px; }
+/* The foot keeps a steady height for the queue controls and status label. */
+[data-workspace] .queue-next { width: auto; margin-left: 4px; color: var(--color-dim); white-space: nowrap; }
+/* What a request starts after keeps to its one line beside the buttons; why is on hover. */
+[data-workspace] .queue-next.is-held { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-workspace] .queue-next.is-waiting,
+[data-workspace] .queue-paused { color: var(--color-warn); }
+[data-workspace] .queue-waits-go { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+[data-workspace] .queue-waits-go:hover, [data-workspace] .queue-waits-go:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+[data-workspace] .queue-footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-right: 0; }
+[data-workspace] .queue-editing-action { display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 400; color: var(--color-muted); cursor: pointer; }
+[data-workspace] .queue-remove,
+[data-workspace] .queue-reword,
+[data-workspace] .queue-start { width: 20px; height: 20px; }
+[data-workspace] .queue-row.is-rewording .queue-bubble { box-shadow: inset 0 0 0 1px var(--color-muted); }
+[data-workspace] .queue-reword[aria-pressed="true"] { background: var(--color-line); color: var(--color-fg); }
+/* The same request in a row about several spots: one bubble, its tag a press away from each. */
+[data-workspace] .queue-batch-open { display: inline-block; max-width: 100%; vertical-align: bottom; margin-left: 0; font: inherit; font-size: 11.5px; background: none; cursor: pointer; }
+[data-workspace] .queue-batch-open:hover,
+[data-workspace] .queue-batch-open:focus-visible { border-color: var(--color-muted); color: var(--color-fg); }
+[data-workspace] .queue-batch-close { align-self: flex-end; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: var(--color-dim); cursor: pointer; }
+[data-workspace] .queue-batch-close:hover,
+[data-workspace] .queue-batch-close:focus-visible { color: var(--color-fg); }
+
+/* Edits list inside the workspace column. */
+[data-workspace] .review-rail { position: relative; display: flex; flex-direction: column; flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; }
+[data-workspace] .review-rail[hidden] { display: none; }
+/* The sidebar's resize handle reaches 5px into the column. Take that space
+   from the lists' right padding so the entire scrollbar stays draggable. */
+[data-workspace] :is(.review-rail-scroll, .review-sec-body) { margin-right: 5px; }
+@media (forced-colors: none) {
+  [data-workspace] :is(.review-rail-scroll, .review-sec-body) { scrollbar-width: auto; scrollbar-color: auto; }
+  [data-workspace] :is(.review-rail-scroll, .review-sec-body)::-webkit-scrollbar { width: 8px; background: transparent; }
+  [data-workspace] :is(.review-rail-scroll, .review-sec-body)::-webkit-scrollbar-thumb {
+    background: #454545; background-clip: content-box; border: 1px solid transparent; border-radius: 999px;
+  }
+  [data-workspace] :is(.review-rail-scroll, .review-sec-body)::-webkit-scrollbar-thumb:hover { background-color: var(--color-dim); }
+}
+[data-workspace] .review-rail-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+[data-workspace] .review-rail-list { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; column-gap: 8px; align-content: start; padding: 2px 7px 12px 12px; }
+[data-workspace] .review-rail-list:has(.has-hours) { grid-template-columns: 60px minmax(0, 1fr) auto; }
+[data-workspace] .review-rail-list > * { grid-column: 1 / -1; }
+[data-workspace] .review-rail-list > .simple-review-empty { contain: inline-size; }
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-flash] > button { background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+[data-workspace] .edit-row-time { flex: none; justify-self: start; min-width: 30px; text-align: center; font-size: 11.5px; line-height: 17px; font-family: var(--font-time); font-variant-numeric: tabular-nums; color: var(--color-dim); }
+[data-workspace] .edit-row-time.is-need { color: var(--color-warn); }
+[data-workspace] .review-rail .simple-pass-list.simple-edits { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; column-gap: 8px; align-content: start; }
+[data-workspace] .review-rail .simple-pass-list.simple-edits.has-hours { grid-template-columns: 60px minmax(0, 1fr) auto; }
+[data-workspace] .review-rail-list .simple-pass-list.simple-edits { grid-template-columns: subgrid; grid-column: 1 / -1; }
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li > * { grid-column: 1 / -1; }
+[data-workspace] .review-rail .simple-edits > li > button,
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li > button { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; width: 100%; margin: 0; }
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li > .simple-pass-list.is-moment { margin-left: 46px; }
+[data-workspace] .review-rail .simple-pass-list.simple-edits.has-hours > li > .simple-pass-list.is-moment { margin-left: 60px; }
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li > button.is-asking-current:not(.is-on) { background: rgba(255, 255, 255, .07); border-radius: 8px; }
+/* Multi-edit chat reply spotlight: keep the full Edits column in place, gently highlight rows from the clicked reply,
+   and dim unrelated rows until another reply/edit is opened or Esc clears it. */
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight] { transition: opacity .15s ease; }
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight="dim"] { opacity: .34; }
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight="dim"]:is(:hover, :focus-within) { opacity: .72; }
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight="match"] > button {
+  color: var(--color-fg);
+}
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight="match"] > button:not(.is-on) {
+  background: rgb(255 255 255 / 5%);
+  border-radius: 8px;
+}
+[data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight="match"] > button:not(.is-on):is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 7.5%);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li[data-spotlight] { transition: none; }
+}
+[data-workspace] .review-rail .simple-review-empty { padding: 8px 6px; }
+[data-workspace] .review-rail-end { margin: 24px 0 8px; text-align: center; font-size: var(--text-description); color: var(--color-dim); }
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) { max-height: none; overflow: visible; margin: 0; border-top: 0; }
+[data-workspace] .review-rail .simple-edit { width: 100%; margin: 0; align-items: center; }
+[data-workspace] .review-rail .simple-pass-list > li > button { align-items: center; }
+[data-workspace] .review-rail .simple-pass-label { display: flex; align-items: baseline; min-width: 0; overflow: hidden; white-space: nowrap; }
+[data-workspace] .review-rail .simple-pass-label > :is(.simple-pass-tick, .simple-pass-spin, .edit-version, .simple-pass-more) { flex: none; }
+
+[data-workspace] .review-rail :is(.simple-edit, .simple-edit.is-on, .simple-pass-list > li > button, .simple-pass-list > li > button.is-on) :is(.simple-edit-words, .simple-pass-words) {
+  display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+[data-workspace] .review-rail .simple-pass-label:has(> .edit-version):not(:has(> .simple-pass-more)) > :is(.simple-edit-words, .simple-pass-words) {
+  flex: 1 1 auto;
+}
+
+/* A revision in progress uses the row's live status. */
+[data-workspace] :is(.simple-edits, .simple-pass-list) > li[data-working="busy"] > button > :is(.simple-pass-value, .simple-pass-check) { display: none; }
+[data-workspace] :is(.simple-edits, .simple-pass-list) > li[data-working="busy"] { position: relative; }
+[data-workspace] :is(.simple-edits, .simple-pass-list) > li[data-working="busy"] > button { color: var(--color-fg); }
+[data-workspace] :is(.simple-edits, .simple-pass-list) > li[data-working="busy"]:hover > button:not(:disabled, .is-on) { background: rgba(255, 255, 255, .04); }
+[data-workspace] .simple-pass-list.is-moment > li[data-working="busy"] > button { grid-template-columns: 15px minmax(0, 1fr); align-items: center; padding-right: 30px; }
+/* Moment sub-rows show a leading 15px spinning ring while working, hiding the inline title spinner. */
+[data-workspace] .simple-pass-list.is-moment > li[data-working="busy"] > button .simple-pass-spin { display: none; }
+[data-workspace] .simple-pass-list.is-moment > li[data-working="busy"] > button::before { content: ""; display: block; width: 15px; height: 15px;
+  border-radius: 50%; transform-origin: center; border: 1.5px solid #4c4c4c; border-top-color: var(--color-fg); border-right-color: var(--color-fg); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .simple-pass-list.is-moment > li[data-working="busy"] > button::before { animation: req-mark-turn 1s linear infinite; will-change: transform; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .simple-pass-list.is-moment > li[data-working="busy"] > button::before { animation: media-link-breathe 2.4s ease-in-out infinite !important; }
+}
+
+[data-workspace] .review-rail-foot { flex: 0 1 auto; display: flex; flex-direction: column; max-height: max(55%, 82px); min-height: 0; overflow: hidden; padding: 0; border-top: 1px solid var(--color-seam); }
+[data-workspace] .review-sec { flex: none; display: flex; align-items: center; gap: 8px; width: 100%; height: 42px; margin: 0; padding: 0 20px; border: 0; background: none; color: #d3d3d5;
+  font: inherit; font-size: 14px; font-weight: 500; text-align: left; }
+[data-workspace] button.review-sec { cursor: pointer; }
+[data-workspace] .review-sec:focus-visible { outline-offset: -2px; }
+[data-workspace] h2.review-sec,
+[data-workspace] .review-sec-body + .review-sec { border-top: 1px solid var(--color-seam); }
+[data-workspace] .review-sec:disabled { cursor: default; }
+[data-workspace] .review-sec b {
+  position: relative; display: inline-flex; align-items: center; justify-content: flex-end;
+  min-width: 18px; height: 20px; padding: 0 5px; border-radius: 999px; overflow: hidden;
+  color: #a4a4a8; font-size: 13.5px; font-weight: 400; line-height: 20px; font-variant-numeric: tabular-nums;
+}
+[data-workspace] .review-sec-num { display: inline-block; }
+[data-workspace] .review-sec svg { flex: none; color: var(--color-dim); transition: transform .14s ease; }
+[data-workspace] .review-sec[aria-expanded="true"] svg { transform: rotate(90deg); }
+[data-workspace] .review-sec-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 0 7px 6px 12px; }
+[data-workspace] .review-sec-body:last-child { padding-bottom: 12px; }
+[data-workspace] .review-sec-body[hidden] { display: none; }
+[data-workspace] .review-sec-body[aria-label="Working"] :is(.simple-pass-list > li > button, .simple-edit) { transition: background-color .3s ease; }
+[data-workspace] .review-sec-body[aria-label="Working"] :is(.simple-edits, .simple-pass-list) > li[data-working="busy"] > button > .simple-pass-label {
+  grid-column: auto; justify-self: auto; padding-right: 0; contain: none;
+}
+[data-workspace] .review-sec-body[aria-label="Working"] :is(.simple-edits, .simple-pass-list) > li[data-working] > button > :is(.simple-pass-value, .simple-pass-check) {
+  display: inline-flex; align-items: center; gap: 5px;
+}
+[data-workspace] .review-sec-body[aria-label="Working"] :is(.simple-edits, .simple-pass-list) > li[data-working="pending"] > button :is(.simple-edit-words, .simple-pass-words) {
+  color: var(--color-muted);
+}
+[data-workspace] .review-work-elapsed {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  font-family: var(--font-time); font-variant-numeric: tabular-nums;
+  font-size: inherit; line-height: inherit; font-weight: 400; color: var(--color-dim);
+  white-space: nowrap;
+}
+[data-workspace] .review-work-dot { color: var(--color-dim); opacity: .65; }
+/* Hovering or focusing a Working row reveals Stop / Remove in place of the trailing status in the row's right column.
+   Placing .simple-row-stop in the trailing subgrid track reserves its width so it never overlaps the row title. */
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop { position: relative; }
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop > button { grid-row: 1; }
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop > .simple-row-stop {
+  grid-column: -2 / -1; grid-row: 1; justify-self: end; align-self: center;
+}
+[data-workspace] .simple-row-stop {
+  margin-right: 6px; z-index: 2;
+  display: inline-flex; align-items: center;
+  opacity: 0; pointer-events: none; transition: opacity .12s ease;
+}
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop.is-optional-check:not(.is-leaving) > .simple-row-stop {
+  opacity: .88; pointer-events: auto;
+}
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop:not(.is-leaving):is(:hover, :focus-within) > .simple-row-stop {
+  opacity: 1; pointer-events: auto;
+}
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop:not(.is-leaving):is(:hover, :focus-within) > button:not(:disabled, .is-on) {
+  background: rgba(255, 255, 255, .04);
+}
+[data-workspace] .review-rail :is(.simple-pass-list, .simple-edits) > li.has-stop:not(.is-leaving):is(:hover, :focus-within) > button > :is(.simple-pass-check, .simple-pass-value) {
+  opacity: 0; pointer-events: none;
+}
+[data-workspace] .simple-stop {
+  height: 20px; padding: 0 7px; border: 0; border-radius: 5px;
+  background: rgb(255 255 255 / 7%); color: var(--color-muted);
+  font: inherit; font-size: 11px; font-weight: 500; line-height: 16px; white-space: nowrap; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+[data-workspace] .simple-stop:is(:hover, :focus-visible) { background: rgb(255 255 255 / 12%); color: var(--color-fg); }
+[data-workspace] .simple-stop:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 1px; }
+/* When both Working and Done are open, cap Working's share so a long Done list can't shrink Working away and a long Working list can't crowd Done out. */
+[data-workspace] .review-rail-foot > .review-sec-body:not([hidden]):has(~ .review-sec-body:not([hidden])) { flex: 0 0 auto; max-height: max(0px, calc(27.5vh - 44px)); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .review-sec-count.is-bumped { animation: review-count-pulse 720ms cubic-bezier(.22, 1, .36, 1) both; }
+  [data-workspace] .review-sec-count.is-bumped::before {
+    content: attr(data-prev); position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 5px;
+    color: var(--color-muted); pointer-events: none;
+    animation: review-count-out 360ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+  [data-workspace] .review-sec-count.is-bumped .review-sec-num {
+    animation: review-count-in 420ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
+@keyframes review-count-out { from { opacity: .85; transform: translateY(0); } to { opacity: 0; transform: translateY(-75%); } }
+@keyframes review-count-in { from { opacity: 0; transform: translateY(75%); } to { opacity: 1; transform: translateY(0); } }
+@keyframes review-count-pulse {
+  0% { color: var(--color-fg); background: rgb(255 255 255 / 0%); }
+  22% { color: var(--color-fg); background: rgb(255 255 255 / 14%); }
+  100% { background: rgb(255 255 255 / 0%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace] .review-sec svg,
+  [data-workspace] .simple-row-stop,
+  [data-workspace] .simple-stop { transition: none; }
+  [data-workspace] .review-sec-body[aria-label="Working"] :is(.simple-pass-list > li > button, .simple-edit) { transition: none; }
+}
+
+
+/* Smoother motion: a row or a turn eases in as it arrives, an opened section fades in, and the pills' and chips' colours
+   change gently. Only the arrival moves (fill backwards, so nothing is left transformed after it); with motion reduced
+   none of it moves. */
+[data-workspace] .review-sec { transition: color .12s ease, background-color .12s ease, border-color .12s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .review-rail :is(.simple-edits, .simple-pass-list) > li { animation: polish-rise-in .18s ease-out backwards; }
+  [data-workspace] .simple-chat > .simple-turn { animation: polish-rise-in .2s ease-out backwards; }
+  [data-workspace] .review-sec-body:not([hidden]) { animation: polish-fade-in .16s ease-out backwards; }
+}
+@keyframes polish-rise-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes polish-fade-in { from { opacity: 0; } }
+
+/* Notes mode's heading over the player once a raw file is opened from Media (the editor's design of 2026-11-29). Black,
+   white and gray, as everywhere. */
+[data-workspace] .notes-mode-head { flex: none; display: flex; align-items: center; gap: 12px; min-height: var(--top-row); margin: 0 0 10px; padding: 0 14px 0 18px;
+  border-bottom: 1px solid var(--color-seam); background: #161616; }
+[data-workspace] .notes-mode-file { display: inline-flex; align-items: baseline; min-width: 0; font-size: 13px; font-weight: 500; color: var(--color-fg); }
+[data-workspace] .notes-mode-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-workspace] .notes-mode-count { flex: none; white-space: pre; color: var(--color-dim); font-weight: 400; }
+/* Its name is a pill in Scarlet's own purple, so the mode reads at a glance across the window. */
+[data-workspace] .notes-mode-title { position: relative; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px;
+  background: var(--color-accent); color: #fff; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: help; outline: none; letter-spacing: -.01em; }
+[data-workspace] .notes-mode-title:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
+[data-workspace] .notes-mode-tip { position: absolute; top: calc(100% + 10px); left: -6px; z-index: 40; display: none; flex-direction: column; gap: 6px; width: 280px;
+  padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 8px; background: #232323; box-shadow: 0 10px 28px rgb(0 0 0 / 55%);
+  font-size: 12.5px; font-weight: 400; line-height: 1.45; color: var(--color-muted); white-space: normal; cursor: default; }
+[data-workspace] .notes-mode-tip b { color: var(--color-fg); font-weight: 600; }
+[data-workspace] .notes-mode-title:is(:hover, :focus-visible) .notes-mode-tip { display: flex; }
+[data-workspace] .notes-mode-back { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 9px;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; background: rgba(255, 255, 255, .04); color: var(--color-fg);
+  font: 500 12.5px/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; }
+[data-workspace] .notes-mode-back:is(:hover, :focus-visible) { background: rgba(255, 255, 255, .09); }
+[data-workspace] .notes-mode-back kbd { font: 600 10px/1 var(--font-mono, ui-monospace, monospace); padding: 2px 4px; border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 4px; color: var(--color-muted); }
+/* The message box in Notes mode: its tag says where the note lands, in which file. */
+.composer-aim-note { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.composer-aim-note > svg { flex: none; color: var(--color-fg); }
+.composer-aim-file { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-dim); }
+/* Over the picture once a note is saved, as the player's other words are: a dark frosted pill, with a way to send it
+   as an edit instead. */
+.note-saved-notice { position: absolute; bottom: 13px; left: 50%; translate: -50% 0; z-index: 16; display: inline-flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 24px); overflow: hidden; padding: 6px 13px 6px 10px; border-radius: 999px; white-space: nowrap;
+  background: rgb(20 20 20 / 88%); border: 1px solid rgb(255 255 255 / 14%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 45%); color: var(--color-fg); font: 500 12.5px/1.25 var(--font-sans); transition: opacity .2s ease; }
+.note-saved-notice[data-leaving] { opacity: 0; }
+.note-saved-notice > svg { flex: none; }
+.note-saved-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-fg); }
+.note-saved-sep { flex: none; color: var(--color-dim); }
+.note-saved-error { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-bad); font-weight: 400; }
+.note-saved-notice > button { flex: none; padding: 0; border: 0; background: none; font: inherit; color: var(--color-fg); text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / 35%); cursor: pointer; }
+@container (max-width: 640px) { .cut-preview[data-expanded="true"] .watch-monitor .note-saved-notice { bottom: 50px; } }
+@media (prefers-reduced-motion: reduce) { .note-saved-notice { transition: none; } }
+
+/* Notes mode is a mode of its own (the editor asked for it on 2026-11-29): the edits column steps aside, and the chat's
+   column holds the open file's notes instead of the conversation, which waits as it was for the way back. */
+[data-workspace] :is(.review-rail, .simple-chat)[hidden] { display: none !important; }
+[data-workspace] .notes-list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+/* The notice that this is Notes mode: plain, but the first thing in the column. */
+[data-workspace] .notes-banner { flex: none; display: flex; gap: 12px; margin: 14px 14px 4px; padding: 14px 14px 13px; border: 1px solid rgb(184 154 218 / 30%);
+  border-radius: 12px; background: linear-gradient(180deg, rgb(116 69 184 / 22%), rgb(116 69 184 / 9%)); box-shadow: 0 8px 24px rgb(0 0 0 / 28%); }
+[data-workspace] .notes-banner-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--color-accent); color: #fff; }
+[data-workspace] .notes-banner-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+[data-workspace] .notes-banner-text > b { font-size: 15px; font-weight: 650; line-height: 1.3; letter-spacing: -.015em; color: var(--color-fg); }
+[data-workspace] .notes-banner-file { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-description); color: var(--color-accent-soft); }
+[data-workspace] .notes-banner-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-workspace] .notes-banner-file-count { flex: none; white-space: pre; }
+[data-workspace] .notes-banner-text > p { margin: 6px 0 0; font-size: var(--text-description); line-height: 1.5; color: var(--color-muted); }
+/* The notes themselves, as the editor's bubbles from the foot up, the newest last. */
+[data-workspace] .notes-list-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 12px 18px 12px; }
+[data-workspace] .notes-list-rows { margin: auto 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+[data-workspace] .notes-list-rows > li { position: relative; display: flex; align-items: center; gap: 6px; max-width: 86%; min-width: 0;
+  animation: polish-rise-in .2s ease-out backwards; }
+[data-workspace] .notes-list-row { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 14px 10px; border: 0;
+  border-radius: 14px; background: #2a2a2a; color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; transition: background .12s ease; }
+[data-workspace] .notes-list-row:hover { background: #313131; }
+[data-workspace] .notes-list-row:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+[data-workspace] .notes-list-rows > li.is-here .notes-list-row { background: #383838; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%); }
+[data-workspace] .notes-list-time { display: inline-flex; align-items: center; gap: 4px; font: 500 var(--text-detail)/1.2 var(--font-time); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+[data-workspace] .notes-list-text { min-width: 0; font-size: 15px; line-height: 1.5; color: var(--color-fg); overflow-wrap: anywhere; }
+[data-workspace] .notes-list-remove { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--color-dim); opacity: 0; cursor: pointer; }
+[data-workspace] .notes-list-rows > li:is(:hover, :focus-within) .notes-list-remove { opacity: 1; }
+[data-workspace] .notes-list-remove:is(:hover, :focus-visible) { color: var(--color-fg); background: rgb(255 255 255 / 8%); }
+[data-workspace] .notes-list-empty { margin: auto 0 4px; font-size: var(--text-description); line-height: 1.5; color: var(--color-dim); text-align: center; }
+@media (prefers-reduced-motion: reduce) { [data-workspace] .notes-list-rows > li { animation: none; } }
+
+/* Keep the label plain while the menu is open. The chevron shows its state. */
+[data-workspace] .composer-actions .composer-timeline-label:has(.composer-target-select) { margin-left: -4px; }
+[data-workspace] .composer-actions .composer-picked-target { min-height: 0; }
+[data-workspace] .composer-actions .composer-target-select {
+  min-height: 26px; max-width: none; padding: 0 6px 0 5px; gap: 6px; color: #ccc;
+  border: 0; border-radius: 6px; background: transparent; font-weight: 450;
+}
+[data-workspace] .composer-actions .composer-target-select:enabled:hover:not([aria-expanded="true"]) {
+  color: var(--color-fg); background: #363636;
+}
+[data-workspace] .composer-actions .composer-target-select[aria-expanded="true"] { color: var(--color-fg); }
+.preference-options.composer-target-options {
+  width: 210px; font-variant-numeric: tabular-nums;
+  box-shadow: 0 -5px 20px rgb(0 0 0 / 32%);
+}
+[data-workspace] .composer-actions .composer-picked-target .composer-aim { min-height: 26px; padding-left: 4px; gap: 1px; }
+[data-workspace] .composer-picked-target .composer-aim-name { color: var(--color-fg); gap: 4px; }
+[data-workspace] .composer-picked-target .composer-target-select { flex: none; padding: 0 4px; margin: 0; gap: 0; min-height: 22px; }
+/* Keep the time in place when the thumbnail falls back to an icon. */
+[data-workspace] .composer-target-preview { flex: none; display: grid; place-items: center; width: 31px; height: 18px; object-fit: cover; border-radius: 3px; }
+@container (width < 340px) {
+  [data-workspace] .composer-target-preview { width: 18px; }
+}
+[data-workspace] .composer-picking-range {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 7px; border-radius: 6px;
+  color: #dfc9f8; background: #382f43; font-size: 12px; font-weight: 450;
+}
+[data-workspace] .composer-picking-range:hover { background: #493c56; }

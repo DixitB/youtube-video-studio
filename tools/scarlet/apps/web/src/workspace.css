@@ -1,0 +1,1321 @@
+.edit-workspace {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.workspace-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.cut-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 clamp(16px, 2vw, 28px) 16px;
+  background: var(--color-bg);
+  overflow: auto;
+}
+/* Dock the timeline flush with the bottom of the window. */
+.simple-stage .cut-preview { --stage-pad-x: clamp(16px, 2vw, 28px); padding: 16px var(--stage-pad-x) 12px; }
+.simple-stage .cut-preview:not([data-expanded="true"]):has(.timeline-panel) {
+  padding-bottom: 0;
+  /* The timeline handles horizontal navigation. Leave vertical scrolling
+     available in short windows without reserving a bottom scrollbar. */
+  overflow-x: hidden;
+}
+.simple-stage .cut-preview[data-expanded="true"] { padding: 0; }
+/* The player's column is the darkest of the three, so the picture reads as the screen and the columns need only a faint seam. */
+.simple-stage { background: #0b0b0b var(--opening-poster, none); }
+.simple-stage .cut-preview { background: #0b0b0b; }
+.cut-preview { position: relative; isolation: isolate; }
+.cut-preview > .watch-viewport { position: relative; z-index: 1; }
+.cut-preview > .cut-transport { position: relative; z-index: 2; }
+.cut-preview .watch-monitor { border: 0; background: transparent; overflow: visible; }
+/* The picture floats: no box round the player, just square corners and a soft shadow. */
+.cut-preview .video-surface:not(.picture-marks) > .video-frame { overflow: hidden;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 4%); }
+.cut-preview[data-expanded="true"] .video-surface:not(.picture-marks) > .video-frame { box-shadow: none; }
+.cut-preview[data-expanded="true"] { position: fixed; inset: 0; z-index: 45; padding: 0; background: #000; overflow: hidden; }
+.cut-preview:fullscreen { width: 100%; height: 100%; }
+.cut-preview:fullscreen::backdrop { background: #000; }
+.cut-preview[data-expanded="true"] .caught-up-notice { display: none; }
+.cut-preview[data-expanded="true"] > .cut-transport { position: absolute; inset: auto 0 0; visibility: hidden; }
+.cut-transport { flex: none; width: 100%; min-width: 0; margin-top: 8px; }
+.thread-review-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.thread-review-tools .edit-card-before { margin-left: auto; }
+.timeline-edit-description { flex: 1 1 16rem; min-width: 0; margin: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.chat-divider { position: absolute; inset-block: 0; right: -5px; width: 10px; touch-action: none; user-select: none; cursor: col-resize; z-index: 3; }
+.chat-divider::after { content: ""; position: absolute; inset-block: 0; left: 4px; width: 2px; }
+.chat-divider:is(:hover, :focus-visible, :active)::after { background: var(--color-muted); }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .working-text {
+    background: linear-gradient(90deg, var(--color-muted) calc(50% - 5ch), var(--color-fg) 50%, var(--color-muted) calc(50% + 5ch)) 100% 0 / calc(200% + 12ch) 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* The chat gives these words a colour of their own in rules that load later; the fill is what lets the sweep show through them. */
+    -webkit-text-fill-color: transparent;
+    animation: working-text-sweep 2s linear infinite;
+  }
+  @keyframes working-text-sweep { to { background-position: 0% 0; } }
+}
+.activity-progress { display: block; appearance: none; width: 100%; height: 3px; margin-top: 6px; border: 0; border-radius: 2px; overflow: hidden; background: var(--color-raised); }
+.activity-progress::-webkit-progress-bar { background: var(--color-raised); }
+.activity-progress::-webkit-progress-value { background: var(--color-muted); border-radius: 2px; }
+/* Work an earlier render already did, at the bar's start: striped, so a head start doesn't read as fast work. */
+.activity-progress-track { position: relative; margin-top: 6px; }
+.activity-progress-track > .activity-progress { margin-top: 0; }
+.export-notice-progress .activity-progress-track { margin-top: 0; }
+.export-notice-progress .activity-progress::-webkit-progress-value { background: var(--color-ok); }
+.activity-progress-reused, .activity-progress-swatch {
+  background: repeating-linear-gradient(135deg, var(--color-muted) 0 2px, transparent 2px 4px), var(--color-raised);
+}
+.activity-progress-reused { position: absolute; inset: 0 auto 0 0; border-radius: 2px 0 0 2px; pointer-events: none; }
+.activity-progress-swatch { display: inline-block; width: 10px; height: 6px; margin-right: 5px; border-radius: 1px; vertical-align: middle; }
+.activity-progress-swatch.is-new { background: var(--color-muted); }
+.activity-progress:indeterminate {
+  background: linear-gradient(90deg, var(--color-raised) 35%, var(--color-muted) 50%, var(--color-raised) 65%) 50% / 220% 100%;
+}
+.activity-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .activity-progress:indeterminate { animation: scan-pending 1.6s ease-in-out infinite alternate; }
+  @keyframes scan-pending { from { background-position: 100%; } to { background-position: 0%; } }
+}
+.composer-dock { --model-row-gap: 9px; flex: none; padding: 12px; border-top: 1px solid var(--color-line); }
+.composer-input { position: relative; --text-inset: 10px; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--model-row-gap); width: 100%; min-width: 0; }
+.composer-context-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.composer-context-row:not(:has(.composer-scope, .composer-model > *)), .composer-model:empty { display: none; }
+.composer-scope { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 5px; margin: 2px 0; padding: 2px 6px; border-radius: 4px; background: var(--color-raised); color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.composer-scope > svg { flex: none; }
+.composer-target-clear { flex: none; padding: 3px; }
+.composer-target-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composer-scope:hover { color: var(--color-fg); }
+/* What the message revises, as a tag inside the box before the text. Its × makes the message a new edit. */
+.composer-tag { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 3px; max-width: 55%; margin-right: 4px; padding: 0 2px 0 7px;
+  border: 1px solid var(--color-line); border-radius: 4px; font-size: 11.5px; line-height: 20px; color: var(--color-muted); white-space: nowrap; }
+.composer-aim { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; min-width: 0; min-height: 28px; padding: 0 2px 0 8px; border-radius: 6px;
+  color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.composer-aim:hover, .composer-aim:focus-within { background: var(--color-raised); }
+.composer-aim-main { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.composer-aim-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.composer-aim-verb { color: var(--color-muted); }
+.composer-aim-time { font-family: var(--font-time); font-size: 11.5px; color: var(--color-fg); font-variant-numeric: tabular-nums; }
+button.composer-aim-time { display: inline; margin: 0 -4px; padding: 1px 4px; border: 0; border-radius: 4px; background: none; cursor: pointer; transition: background .12s ease; }
+button.composer-aim-time:hover { background: rgba(255, 255, 255, .08); }
+button.composer-aim-time:focus-visible { outline: 1px solid rgba(255, 255, 255, .35); outline-offset: 0; }
+.composer-aim-clear { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0;
+  border-radius: 5px; background: none; color: var(--color-dim); cursor: pointer; }
+.composer-aim:is(:hover, :focus-within) > .composer-aim-clear, .composer-aim-clear:focus-visible { color: var(--color-muted); }
+.composer-aim-clear:hover:not(:disabled) { background: var(--color-line); color: var(--color-fg); }
+.composer-aim-clear:disabled { color: var(--color-dim); opacity: .5; cursor: default; }
+/* Hover or focus on the target lights what the message is about on the timeline. */
+.timeline-range.is-lit { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fg) 40%, transparent); }
+.simple-timeline-band.is-lit { box-shadow: 0 0 0 2px rgba(255, 160, 156, .55); }
+.composer-tag-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Which of several questions the answer is for: "1 of 2", quieter than the tag's word. */
+.composer-tag-note { flex: none; margin-left: 1px; color: var(--color-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.composer-tag-clear { flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--color-dim); cursor: pointer; }
+.composer-tag-clear:hover:not(:disabled) { background: var(--color-raised); color: var(--color-fg); }
+.composer-tag-clear:disabled { opacity: .5; cursor: default; }
+.composer-tag-clear:focus-visible { outline-offset: 1px; }
+.composer-skills { position: absolute; z-index: 5; inset: auto 0 calc(100% + 6px); padding: 5px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); box-shadow: 0 6px 20px #0005; }
+.composer-skill-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px 4px; }
+.composer-skill-switch { padding: 1px 6px; border: 0; border-radius: 4px; background: none; color: var(--color-muted); font-size: var(--text-detail); line-height: 16px; cursor: pointer; transition: color .12s ease, background .12s ease; }
+.composer-skill-switch:hover, .composer-skill-switch:focus-visible { color: var(--color-fg); background: var(--color-raised); }
+.composer-skill-list { overflow-y: auto; max-height: min(16rem, 32vh); }
+.composer-skill-list > button { display: block; width: 100%; padding: 5px 8px; border-radius: 5px; text-align: left; }
+.composer-skill-divider { margin: 4px 6px; border-top: 1px solid var(--color-line); }
+.composer-skill-row { display: flex; align-items: center; gap: 2px; border-radius: 5px; }
+.composer-skill-row:is(.is-active, :hover) { background: var(--color-raised); }
+.composer-skill-pick { display: block; flex: 1; min-width: 0; padding: 5px 4px 5px 8px; border-radius: 5px; text-align: left; }
+.composer-skill-star {
+  flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 3px;
+  border-radius: 5px; color: var(--color-dim); opacity: 0; cursor: pointer;
+}
+.composer-skill-row:is(:hover, :focus-within) .composer-skill-star { opacity: .85; color: var(--color-muted); }
+.composer-skill-star:hover,
+.composer-skill-star:focus-visible { opacity: 1; background: var(--color-hi-dim); color: var(--color-fg); }
+.composer-skill-star.is-favorite,
+.composer-skill-row:is(:hover, :focus-within) .composer-skill-star.is-favorite,
+.composer-skill-star.is-favorite:hover { opacity: 1; color: var(--color-warn); }
+@media (hover: none) { .composer-skill-star { opacity: .55; } }
+.composer-skills :is(.composer-skill-list > [role="option"], .composer-skill-footer [role="option"]):is([aria-selected="true"], :hover) { background: var(--color-raised); }
+.composer-skill-footer { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--color-line); }
+.composer-skill-footer button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 5px 8px; border-radius: 5px; font-weight: 500; }
+
+/* Starter skill suggestions shown above the message box for first-time / not-yet-active editors. */
+.composer-suggestions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.composer-suggestions-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--color-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+.composer-suggestions-all svg { transform: rotate(-90deg); }
+.composer-suggestions-all:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 7%);
+  color: var(--color-fg);
+}
+.composer-suggestions-all:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 1px; }
+.composer-suggestions-dismiss {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+.composer-suggestions-dismiss:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 8%);
+  color: var(--color-fg);
+}
+.composer-suggestions-dismiss:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 1px; }
+/* One row: SuggestedSkills shows only the pills that fit, then “All skills”. */
+.composer-suggestions-list {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.composer-suggestions-list > button { flex: none; }
+/* When even one pill is too wide, it shortens with an ellipsis. */
+.composer-suggestions-list[data-tight] > .composer-suggestion { flex: 0 1 auto; min-width: 0; }
+/* Borderless soft pills, matching Scarlet's choice pills above the box. */
+.composer-suggestion {
+  display: inline-block;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6.5%);
+  color: var(--color-fg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+.composer-suggestion:is(:hover, :focus-visible) {
+  background: rgb(255 255 255 / 12%);
+}
+.composer-suggestion:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .composer-suggestions { animation: composer-suggestions-in .16s ease-out both; }
+  @keyframes composer-suggestions-in { from { opacity: 0; transform: translateY(4px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer-suggestions-all,
+  .composer-suggestions-dismiss,
+  .composer-suggestion { transition: none; }
+}
+.composer-box {
+  grid-column: 1 / -1;
+  padding: 5px 7px 5px var(--text-inset);
+  border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-bg);
+  transition: border-color .14s ease;
+}
+.composer-box:where(:focus-within) { border-color: var(--color-muted); }
+.composer-box.is-recording:not(:has(.mic-prompt)) {
+  border-color: color-mix(in srgb, var(--color-bad) 42%, var(--color-line));
+}
+.composer-box.is-voice-only .composer-row { align-items: center; }
+.composer-box.is-voice-only .composer-message { display: none; }
+.composer-box.is-voice-docked .composer-row { flex-wrap: wrap; align-items: flex-end; }
+.composer-box.is-voice-docked .composer-message { flex: 1 0 100%; }
+.composer-box.is-voice-docked .mic-root {
+  flex: 1 0 100%;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
+}
+.composer-retry { margin-left: 8px; color: var(--color-fg); }
+.composer-box.first-edit-hint {
+  position: relative;
+  isolation: isolate;
+  border-color: color-mix(in srgb, var(--color-accent-soft) 35%, var(--color-line));
+  box-shadow: 0 0 10px 1px rgba(165, 122, 214, .12);
+}
+/* A faint, soft haze drifts round the box's edge, one slow lap every few seconds: one even glow, with no brighter
+   line inside it. Drawn on a padded canvas cleared each frame (no CSS blur filter or overflowing layer), so macOS
+   WebKit never leaves faint rectangular redraw smears behind it and the glow stays inside the dock's 12px margin. */
+.composer-hint-orbit {
+  position: absolute; inset: -13px; overflow: hidden; pointer-events: none; z-index: -1;
+}
+.composer-hint-glow { display: block; width: 100%; height: 100%; }
+/* Under a tag, a question or files the box's top corners are square, so the light would leave its edge: the soft glow stays. */
+:is(.composer-files, .composer-aim-line, .composer-ask) + .composer-box .composer-hint-orbit { display: none; }
+/* With motion reduced there's no light going round: the box holds a still, soft glow instead. */
+@media (prefers-reduced-motion: reduce) {
+  .composer-hint-orbit { display: none; }
+  .composer-box.first-edit-hint { box-shadow: 0 0 12px 2px rgba(165, 122, 214, .22); border-color: color-mix(in srgb, var(--color-accent-soft) 55%, var(--color-line)); }
+}
+.composer-model { display: flex; justify-content: flex-end; margin-left: auto; min-width: 0; max-width: min(50%, 16rem); }
+.composer-model > div { position: static; display: flex; min-width: 0; }
+.composer-model [aria-haspopup="dialog"] { max-width: 100%; }
+.composer-model [role="dialog"] { left: auto; right: 0; max-width: 100%; }
+.composer-model [aria-haspopup="dialog"] { min-width: 0; min-height: 30px; padding: 2px 6px; border-color: transparent; }
+.composer-model [aria-haspopup="dialog"]:hover { border-color: var(--color-line); }
+.composer-row { display: flex; align-items: flex-end; gap: 5px; }
+/* The hidden text sizes the field as its value or available width changes. */
+.composer-message { position: relative; flex: 1; min-width: 0; max-height: min(10rem, 26vh); overflow: hidden; }
+.composer-message > * { display: block; padding: 6px 0; font: 14px/20px var(--font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
+.composer-message > span { visibility: hidden; }
+.composer-message > textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; overflow-y: auto; }
+/* The textarea owns editing and selection. Only the timestamps in its mirror take clicks. Each is drawn a little greyer
+   over the textarea's own letters, on the box's colour so those don't show through. */
+.composer-timestamp-overlay { position: absolute; inset: 0; overflow: hidden; color: transparent; pointer-events: none; }
+.composer-message:has(.composer-timestamp-overlay) > * { scrollbar-gutter: stable; }
+.composer-message:has(.composer-timestamp-overlay) > span { overflow: hidden; }
+.composer-timestamp { display: inline; padding: 0; border: 0; border-radius: 0; background: var(--color-bg); font: inherit; color: var(--color-dim);
+  text-decoration: none; pointer-events: auto; cursor: pointer; transition: color .12s ease; }
+.composer-timestamp:hover, .composer-timestamp:focus-visible { color: var(--color-fg); outline: none; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) {
+  .composer-timestamp { transition: none; }
+}
+/* Keep the microphone, recording bar and Send in the same row in every prompt. */
+.composer-box .composer-actions { display: flex; align-items: center; gap: 5px; min-width: 0; padding-top: 1px; }
+.composer-box .composer-actions .mic-root { margin-left: auto; }
+.composer-box .composer-actions:has(.mic-root.is-bar) { flex-wrap: wrap; }
+.composer-box .composer-actions :is(.composer-attach, .mic-ready, .composer-send) {
+  display: grid; place-items: center; flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; box-shadow: none;
+}
+.composer-box .composer-actions .composer-attach { color: #d6d6d6; }
+.composer-box .composer-actions .composer-attach:enabled:hover { background: #333; }
+.composer-box .composer-actions .mic-ready {
+  color: var(--color-fg); background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 10%);
+}
+.composer-box .composer-actions .mic-ready svg { width: 17px; height: 17px; }
+.composer-box .composer-actions .mic-ready:enabled:hover { color: white; background: rgb(255 255 255 / 12%); }
+.composer-box .composer-actions .mic-ready:enabled:active { background: rgb(255 255 255 / 18%); }
+.composer-box .composer-actions .composer-send svg { stroke-width: 1.9; }
+.composer-box .composer-actions .composer-send:disabled { background: #363638; color: #939396; }
+.composer-box .composer-actions .composer-send:enabled:active { background: #d5d5d5; }
+.settings-prompt { padding: 0 8px 8px; border-radius: 16px; background: #202020; }
+.settings-prompt .composer-row { margin: 0 5px; }
+.settings-prompt .composer-message { min-height: 63px; }
+.settings-prompt .composer-message > * { padding: 10px 0 7px; font-size: 15px; line-height: 22px; }
+.settings-prompt .composer-message textarea::placeholder { color: #adadb0; }
+.settings-prompt .composer-actions :is(.mic-ready, .composer-send) { width: 32px; height: 32px; }
+.composer-send { width: 30px; padding: 0; border-radius: 50%; }
+.composer-send svg { transform: rotate(-90deg); }
+@media (max-width: 767px) {
+  .edit-workspace { flex-direction: column; }
+  .cut-preview { padding: 0 12px 12px; }
+  .simple-stage .cut-preview { --stage-pad-x: 12px; padding: 12px var(--stage-pad-x) 12px; }
+  .simple-stage .cut-preview:not([data-expanded="true"]):has(.timeline-panel) { padding-bottom: 0; }
+  .cut-transport { margin-top: 8px; }
+}
+
+.monitor-playback { position: absolute; z-index: 6; top: calc(100% + var(--monitor-controls-gap, 8px)); bottom: auto; left: 0; display: flex; align-items: center; max-width: calc(100% - 20px); overflow: hidden; gap: 2px; padding: 1px 9px 1px 2px; border-radius: 7px; background: rgb(16 16 16 / 86%); }
+.watch-monitor .monitor-controls { top: calc(100% + var(--monitor-controls-gap, 8px)); bottom: auto; right: 0; z-index: 6; }
+.watch-monitor .monitor-controls:has([aria-expanded="true"]) { z-index: 20; }
+/* The timeline's bottom row already shows the clock, so the picture's play button doesn't repeat it. In full screen the
+   timeline is hidden, and the clock is back beside the button; so it is wherever no timeline row shows. */
+.cut-preview:not([data-expanded="true"]):has(.timeline-foot) .watch-monitor .monitor-clock { display: none; }
+.cut-preview:not([data-expanded="true"]):has(.timeline-foot) .watch-monitor .monitor-playback { padding-right: 2px; }
+.monitor-clock { color: var(--color-muted); font: 11px var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.monitor-source {
+  cursor: help;
+  flex: none;
+  margin-inline: 4px 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 9%);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.monitor-clock strong { font-weight: 500; color: var(--color-fg); }
+/* Unified monitor loading presentation for slow cut loads, cold renders, and pause-to-apply catch-ups:
+   brief outgoing-frame hold, dimmed lead-in still, and one centered frosted progress card. */
+.monitor-load { position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; overflow: hidden; opacity: 1; transition: opacity .28s cubic-bezier(.22, .61, .36, 1); }
+.monitor-load[data-leaving] { opacity: 0; }
+.monitor-load-held { position: absolute; inset: 0; background: #000; }
+.monitor-load-held :is(canvas, img) { display: block; width: 100%; height: 100%; object-fit: contain; transition: filter .24s ease, opacity .24s ease; }
+.monitor-load-held[data-dimmed] :is(canvas, img) { filter: brightness(.72) saturate(.84); opacity: .94; }
+.monitor-load-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000;
+  /* The still replaces the held canvas in a single paint. Fading in from transparent would expose black. */
+  opacity: 0; filter: brightness(.74) saturate(.84); }
+.monitor-load-still[data-loaded] { opacity: 1; }
+.monitor-load-scrim { position: absolute; inset: 0; background: radial-gradient(ellipse 72% 72% at 50% 50%, rgb(10 10 10 / 28%), rgb(10 10 10 / 52%)); }
+.monitor-load-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.monitor-load-card {
+  display: flex; flex-direction: column; gap: 9px; width: min(260px, calc(100% - 32px)); padding: 11px 14px 12px; border-radius: 12px;
+  background: rgb(16 16 16 / 84%); border: 1px solid rgb(255 255 255 / 12%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 54%), inset 0 1px 0 rgb(255 255 255 / 7%);
+}
+.monitor-load-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.monitor-load-label { min-width: 0; color: var(--color-fg); font: 500 12.5px/1.25 var(--font-sans); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.monitor-load-meta { flex: none; color: var(--color-muted); font: 400 11.5px/1.25 var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.monitor-load-progress {
+  position: relative; width: 100%; height: 5px; border-radius: 999px;
+  background: rgb(255 255 255 / 11%); box-shadow: inset 0 1px 2px rgb(0 0 0 / 38%); overflow: hidden;
+}
+.monitor-load-fill {
+  position: relative; display: block; height: 100%; border-radius: inherit; overflow: hidden;
+  background: linear-gradient(90deg, rgb(255 255 255 / 72%), var(--color-fg));
+  box-shadow: 0 0 10px rgb(255 255 255 / 32%);
+  transition: width .24s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
+}
+.monitor-load-fill::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 50%, transparent);
+  transform: translateX(-100%);
+}
+.monitor-load-fill.is-complete {
+  background: var(--color-fg);
+  box-shadow: 0 0 14px rgb(255 255 255 / 55%);
+  transition: width .16s cubic-bezier(.22, 1, .36, 1);
+}
+.monitor-load-fill.is-complete::after { display: none; }
+.monitor-load-fill.is-indeterminate {
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 88%) 50%, transparent);
+  box-shadow: none;
+  transition: none;
+}
+.monitor-load-fill.is-indeterminate::after { display: none; }
+.monitor-load-hint {
+  max-width: calc(100% - 24px); padding: 4px 10px; border-radius: 10px; background: rgb(14 14 14 / 62%); border: 1px solid rgb(255 255 255 / 7%);
+  color: var(--color-muted); font: 400 11.5px/1.35 var(--font-sans); text-align: center;
+}
+.monitor-load-hint kbd {
+  display: inline-block; margin: 0 2px; padding: 0 5px; border-radius: 4px; border: 1px solid rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%); color: var(--color-fg); font: 500 11px/16px var(--font-mono);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monitor-load-card { animation: monitor-load-rise .22s cubic-bezier(.22, .61, .36, 1); }
+  .monitor-load-hint { animation: monitor-load-rise .26s cubic-bezier(.22, .61, .36, 1); }
+  .monitor-load-fill:not(.is-indeterminate, .is-complete)::after { animation: monitor-load-sheen 1.6s cubic-bezier(.4, 0, .2, 1) infinite; }
+  .monitor-load-fill.is-indeterminate { animation: monitor-load-glide 1.45s cubic-bezier(.4, 0, .2, 1) infinite; }
+}
+@keyframes monitor-load-rise { from { opacity: 0; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes monitor-load-sheen { from { transform: translateX(-100%); } to { transform: translateX(180%); } }
+@keyframes monitor-load-glide { from { transform: translateX(-105%); } to { transform: translateX(270%); } }
+@media (prefers-reduced-motion: reduce) {
+  .monitor-load, .monitor-load-still, .monitor-load-held :is(canvas, img), .monitor-load-fill { transition: none; }
+  .monitor-load-fill::after { display: none; }
+  .monitor-load-fill.is-indeterminate { width: 100%; opacity: .35; }
+}
+@container (max-width: 340px) {
+  .watch-monitor .monitor-load-card { padding: 9px 12px 10px; gap: 7px; }
+  .watch-monitor .monitor-load-label { font-size: 11.5px; }
+  .watch-monitor .monitor-load-meta { font-size: 11px; }
+  .watch-monitor .monitor-load-hint { font-size: 10.5px; }
+}
+/* Edits saved while the video plays wait until it stops: a note on the picture says they're ready. As it stops they
+   come in, and the picture it stopped on stays behind the unified load overlay until the new player's own is in, then
+   fades into it. The note is a dark frosted pill, as ⌘Z's is, at the middle of the picture's foot. */
+.caught-up-frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; overflow: hidden; transition: opacity .2s ease; }
+.caught-up-frame[data-leaving] { opacity: 0; }
+.caught-up-frame canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.caught-up-notice, .monitor-status-notice { position: absolute; bottom: 13px; left: 50%; translate: -50% 0; z-index: 16; display: inline-flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 24px); overflow: hidden; padding: 6px 13px 6px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: rgb(20 20 20 / 88%); border: 1px solid rgb(255 255 255 / 14%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 45%); color: var(--color-fg); font: 500 12.5px/1.25 var(--font-sans); animation: caught-up-notice .2s ease; transition: opacity .2s ease, background-color .15s ease, border-color .15s ease; }
+button.caught-up-notice { pointer-events: auto; cursor: pointer; }
+button.caught-up-notice:hover { background: rgb(32 32 32 / 92%); border-color: rgb(255 255 255 / 24%); }
+button.caught-up-notice:focus-visible { outline: 1.5px solid var(--color-focus); outline-offset: 2px; }
+.caught-up-notice svg, .monitor-status-notice svg { flex: none; }
+.monitor-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.caught-up-notice .monitor-pill-text > span, .monitor-status-notice .monitor-pill-text > span { color: var(--color-muted); font-weight: 400; }
+.monitor-status-notice[data-leaving] { opacity: 0; }
+@keyframes caught-up-notice { from { opacity: 0; } }
+/* On a small fullscreen monitor the overlaid controls sit at its foot, so the note sits just over them. Outside full
+   screen the controls live below the video window and never share the picture's foot. */
+@container (max-width: 640px) { .cut-preview[data-expanded="true"] .watch-monitor :is(.caught-up-notice, .monitor-status-notice) { bottom: 50px; } }
+.watch-monitor:has(> .cut-load-error) .undo-notice,
+.watch-monitor:has(> .cut-fallback-notice) .undo-notice { top: 48px; }
+/* When a later edit changed the footage around a cut, After plays the current video directly under a quiet frosted
+   pill explaining why and offering a one-click jump to Before. */
+.cut-fallback-notice { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 16; display: inline-flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 24px); padding: 6px 13px; border-radius: 999px; white-space: nowrap;
+  background: rgb(20 20 20 / 88%); border: 1px solid rgb(255 255 255 / 14%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 45%); color: var(--color-muted); font: 400 12.5px/1.25 var(--font-sans); }
+.cut-fallback-notice > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cut-fallback-notice > button { flex: none; padding: 0; border: 0; background: none; font: 500 12.5px/1.25 var(--font-sans); color: var(--color-fg);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(255 255 255 / 35%); cursor: pointer; }
+.cut-fallback-notice > button:hover { text-decoration-color: rgb(255 255 255 / 70%); }
+.cut-preview[data-expanded="true"] .cut-fallback-notice { display: none; }
+@media (prefers-reduced-motion: no-preference) { .cut-fallback-notice { animation: monitor-load-rise .18s cubic-bezier(.22, .61, .36, 1); } }
+@media (prefers-reduced-motion: reduce) { .caught-up-frame, .monitor-status-notice { transition: none; } .caught-up-notice, .monitor-status-notice { animation: none; } }
+/* ⌘Z on the picture, at the middle of its top: "Undoing reject…" with a turning ring from the press, then "Undid
+   reject · Cut 0:25", which fades a moment later. A dark frosted pill, as the player's own notes are. */
+.undo-notice { position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 17; display: inline-flex; align-items: center; gap: 7px;
+  max-width: calc(100% - 24px); padding: 6px 13px 6px 10px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  background: rgb(20 20 20 / 88%); border: 1px solid rgb(255 255 255 / 14%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 45%); color: var(--color-fg); font: 500 12.5px/1.25 var(--font-sans); transition: opacity .22s ease; }
+.undo-notice[data-leaving] { opacity: 0; }
+.undo-notice svg { flex: none; }
+.undo-notice-ring { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--color-fg) 24%, transparent); border-top-color: var(--color-fg); }
+.undo-notice-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); font-weight: 400; }
+.cut-preview[data-expanded="true"] .undo-notice { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .undo-notice { animation: monitor-load-rise .18s cubic-bezier(.22, .61, .36, 1); }
+  .undo-notice-ring { animation: monitor-load-spin .85s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .undo-notice { transition: none; } .undo-notice-ring { border-color: color-mix(in srgb, var(--color-fg) 55%, transparent); } }
+/* Keep the picture, optional overview and controls centered together. Only the picture shrinks. */
+.watch-viewport {
+  --monitor-review-height: 0px;
+  --monitor-controls-gap: calc(var(--monitor-review-height) + 8px);
+  --monitor-controls-height: 34px;
+  --monitor-bar: calc(8px + var(--monitor-controls-height));
+  container-type: size;
+  flex: 1;
+  min-height: 135px;
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+}
+.cut-preview:not([data-expanded="true"]) .watch-viewport:has(.monitor-playback, .monitor-controls) {
+  box-sizing: content-box;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: var(--picture-aspect);
+  margin-block: auto;
+  min-height: calc(135px - var(--monitor-bar));
+  padding-bottom: calc(var(--monitor-review-height) + var(--monitor-bar));
+  align-items: end;
+}
+/* A second grid row occupies the reserved padding so the picture still fits the content box exactly. */
+.watch-viewport:has(> .review-bar) {
+  --monitor-review-height: 64px;
+  grid-template-rows: 100% var(--monitor-review-height);
+}
+.watch-viewport:has(> .review-bar[data-basic]) { --monitor-review-height: 4px; }
+.watch-monitor, .watch-viewport > .review-bar { width: min(100%, calc(100cqh * var(--picture-aspect))); }
+.watch-viewport > .review-bar {
+  align-self: stretch;
+  z-index: 5;
+}
+.watch-monitor:has(.monitor-controls [aria-expanded="true"]) { z-index: 6; }
+.watch-monitor { position: relative; aspect-ratio: var(--picture-aspect); container-type: size; }
+.video-surface { position: absolute; inset: 0; display: grid; place-items: center; grid-template: 100% / 100%; }
+.video-frame { position: relative; width: min(100%, calc(100cqh * var(--picture-aspect))); aspect-ratio: var(--picture-aspect); }
+@container (max-width: 340px) {
+  /* Keep the source label clear of the controls on narrow pictures. */
+  .cut-preview:not([data-expanded]) .watch-monitor:has(.monitor-source) .monitor-playback { left: auto; right: calc(50% + 4px); max-width: none; }
+  .cut-preview:not([data-expanded]) .watch-monitor:has(.monitor-source) .monitor-controls { left: calc(50% + 4px); right: auto; }
+}
+@container (max-width: 150px) {
+  /* Keep the play button and right-side controls separated even under an ultra-narrow portrait frame. */
+  .cut-preview:not([data-expanded="true"]) .watch-monitor .monitor-playback { left: auto; right: calc(50% + 20px); max-width: none; }
+  .cut-preview:not([data-expanded="true"]) .watch-monitor .monitor-controls { right: auto; left: calc(50% - 14px); }
+}
+@container (max-width: 280px) {
+  .cut-preview[data-expanded="true"] .watch-monitor .monitor-controls { top: 6px; bottom: auto; right: 6px; }
+  .cut-preview[data-expanded="true"] .watch-monitor .monitor-playback { left: 6px; bottom: 6px; max-width: calc(100% - 12px); }
+  .watch-monitor .monitor-clock { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 10px; white-space: nowrap; }
+}
+.scrub-preview { width: max(96px, var(--scrub-picture-width)); }
+.scrub-preview:has(.scrub-preview-hint:not([hidden])) { width: max(172px, var(--scrub-picture-width)); }
+.scrub-preview canvas { width: var(--scrub-picture-width); }
+@media (hover: hover) {
+  .watch-monitor { border-color: transparent; }
+  .video-frame[data-picture]::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+    border: 1px solid rgb(255 255 255 / 22%); opacity: 0; transition: opacity .15s ease;
+  }
+  .video-frame:hover::after { opacity: 1; }
+}
+/* Full screen keeps the scrubber against the picture, even when the controls fade.
+   Reserve its row and move it up through any letterboxing below the image. */
+.cut-preview[data-expanded="true"] .watch-viewport {
+  padding-bottom: var(--monitor-review-height);
+}
+.cut-preview[data-expanded="true"] .watch-viewport > .review-bar {
+  transform: translateY(min(0px, (100cqw / var(--picture-aspect) - 100cqh) / 2));
+}
+.cut-preview[data-expanded="true"] .watch-monitor {
+  width: 100%; height: 100%; aspect-ratio: auto;
+  /* The whole screen stays clickable. Inset the controls by the black bars, leaving enough
+     room for the clock and speed buttons side by side on very narrow footage. */
+  --controls-bottom: calc(10px + max(0px, (100cqh - 100cqw / var(--picture-aspect)) / 2));
+  --controls-side: calc(10px + max(0px, (100cqw - max(var(--controls-min-width, 360px), 100cqh * var(--picture-aspect))) / 2));
+  background: #000; border: 0; overflow: hidden;
+}
+/* Leave room for the source label alongside the full-screen clock on portrait footage. */
+.cut-preview[data-expanded="true"] .watch-monitor:has(.monitor-source) { --controls-min-width: 480px; }
+.cut-preview[data-expanded="true"] .watch-monitor .monitor-playback {
+  top: auto; bottom: var(--controls-bottom); left: var(--controls-side);
+}
+.cut-preview[data-expanded="true"] .watch-monitor .monitor-controls {
+  top: auto; bottom: var(--controls-bottom); right: var(--controls-side);
+}
+.cut-preview[data-expanded="true"] .video-frame[data-picture]::after { display: none; }
+.cut-preview[data-expanded="true"] .watch-monitor :is(.monitor-playback, .monitor-controls) {
+  opacity: 1; transition: opacity .15s ease;
+}
+.cut-preview[data-expanded="true"][data-idle="true"] .watch-monitor:not(:has(:focus-visible, [aria-expanded="true"])) {
+  cursor: none;
+}
+.cut-preview[data-expanded="true"][data-idle="true"] .watch-monitor:not(:has(:focus-visible, [aria-expanded="true"])) :is(.monitor-playback:not([data-loading]), .monitor-controls) {
+  opacity: 0; transition: opacity .3s ease;
+}
+.timeline-panel { position: relative; width: 100%; min-width: 0; padding: 0 11px 11px; border: 1px solid rgb(255 255 255 / 7%); border-radius: 12px; background: #161616; }
+/* In the workspace player column, dock the timeline edge-to-edge across the column width (editor's choice, 2026-12-02)
+   with a 5px side gutter so the playhead cap at 0:00 and the end stays unclipped. */
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-panel {
+  width: auto;
+  margin-inline: calc(-1 * var(--stage-pad-x, 28px));
+  padding: 6px 5px 12px;
+  /* A trim handle can reach beyond the gutter. Keep it from adding a horizontal
+     scrollbar to the player, while letting previews extend above the ruler. */
+  overflow-x: clip;
+  border: 0;
+  border-top: 1px solid var(--color-seam);
+  border-radius: 0;
+  background: #131313;
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-lanes {
+  border-radius: 3px;
+  background: #0e0e0e;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-waveform {
+  background: #111111;
+  border-top: 1px solid rgb(255 255 255 / 6%);
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-ruler .ruler-major > span {
+  left: 4px;
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-foot {
+  margin-top: 9px;
+  /* The clock and the zoom stand under the picture's edges while it fills its column.
+     The panel's own sides take 5px of that. */
+  padding-inline: calc(var(--stage-pad-x, 24px) - 5px);
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-zoom-slider::-webkit-slider-thumb {
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  background: #dcdcdc;
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-zoom-slider::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  background: #dcdcdc;
+}
+.simple-stage .cut-preview:not([data-expanded="true"]) .timeline-zoom-level {
+  /* Keep the fixed clock width as the zoom changes between edits. */
+  text-align: right;
+  margin-left: 6px;
+}
+.timeline-track { --ruler-height: 30px; --lane-height: clamp(78px, 9.8vh, 96px); --wave-height: calc(var(--lane-height) * .3); position: relative; }
+.timeline-slider { position: relative; height: calc(var(--ruler-height) + var(--lane-height)); border-radius: 4px; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
+.timeline-ruler { position: absolute; inset: 0 0 auto; height: calc(var(--ruler-height) - 4px); overflow: hidden; pointer-events: none; }
+.timeline-ruler > span { position: absolute; bottom: 0; width: 1px; }
+.ruler-major { height: 6px; background: #5f5f5f; }
+.ruler-major > span { position: absolute; left: 3px; bottom: 9px; color: #8f8f8f; font: 11px/1 var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timeline-lanes {
+  position: absolute; inset: var(--ruler-height) 0 0; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 7px; background: #1c1c1c; pointer-events: none; isolation: isolate;
+}
+.timeline-filmstrip { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-template-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); overflow: hidden; }
+.timeline-waveform { flex: 0 0 var(--wave-height); min-height: 0; width: 100%; color: rgb(255 255 255 / 65%); background: #171717; }
+.timeline-waveform > svg { display: block; }
+.timeline-waveform.is-loading { background-image: linear-gradient(rgb(255 255 255 / 15%), rgb(255 255 255 / 15%)); background-size: 100% 1px; background-position: center; background-repeat: no-repeat; }
+.waveform-ripple {
+  height: 100%; opacity: .37;
+  background: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px 5px);
+  mask-image: radial-gradient(ellipse 32% 22% at 42% 50%, #000 50%, transparent),
+              radial-gradient(ellipse 18% 14% at 80% 50%, #000 40%, transparent);
+  mask-size: 50% 100%;
+  mask-repeat: repeat-x;
+}
+/* While the picture loads, its frame slots wait under the same two glows as the ripple, stretched to the lane's height
+   and started at the same point (--wave-phase), so one wave crosses both lanes whichever finishes first. */
+.timeline-filmstrip { position: relative; isolation: isolate; }
+.filmstrip-wait {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: repeating-linear-gradient(90deg, var(--color-raised) 0 calc(100% / var(--frames, 1) - 1px), transparent 0 calc(100% / var(--frames, 1)));
+}
+.filmstrip-wait > i {
+  position: absolute; inset: 0; background: color-mix(in srgb, var(--color-fg) 12%, transparent);
+  mask-image: radial-gradient(ellipse 32% 120% at 42% 100%, #000 30%, transparent),
+              radial-gradient(ellipse 18% 100% at 80% 100%, #000 20%, transparent);
+  mask-size: 50% 100%;
+  mask-repeat: repeat-x;
+}
+.timeline-filmstrip.is-loading .filmstrip-wait { opacity: 1; transition: opacity .22s ease-out .15s; }
+@starting-style { .timeline-filmstrip.is-loading .filmstrip-wait { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .waveform-ripple { animation: waveform-appear .22s ease-out .15s backwards, waveform-travel 4.8s linear var(--wave-phase, 0s) infinite; }
+  .timeline-filmstrip.is-loading .filmstrip-wait > i { animation: waveform-travel 4.8s linear var(--wave-phase, 0s) infinite; }
+  /* After a wait the bars grow out of the line the ripple ran along. */
+  .timeline-waveform > svg.is-arriving { transform-origin: center; animation: waveform-grow .32s cubic-bezier(.2, .7, .3, 1); }
+  /* After a wait the stills fade in from left to right. */
+  .timeline-filmstrip.is-arriving img { transition-delay: calc(var(--at, 0) * 280ms); }
+}
+@keyframes waveform-appear { from { opacity: 0; } }
+@keyframes waveform-grow { from { transform: scaleY(.15); opacity: .35; } }
+/* A half-width tile advances exactly one repeat so the ripple loops without a jump. */
+@keyframes waveform-travel { from { mask-position: 0% center; } to { mask-position: 100% center; } }
+:is(#simple-chat, .review-rail) [data-flash] { border-radius: 8px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-fg) 6.5%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--color-fg) 6.5%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(#simple-chat, .review-rail) [data-flash] { animation: chat-flash 1.2s ease-out forwards; }
+}
+@keyframes chat-flash { 0%, 45% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-fg) 7.5%, transparent), inset 0 0 0 999px color-mix(in srgb, var(--color-fg) 7.5%, transparent); }
+  100% { box-shadow: 0 0 0 6px transparent, inset 0 0 0 999px transparent; } }
+.timeline-foot { container: timeline-foot / inline-size; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 22px; margin-top: 6px; }
+.timeline-clock { color: var(--color-fg); font: 12px/1 var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timeline-clock > span { color: var(--color-dim); }
+/* In a narrow player the zoom slider gives way, down to 56px, and under 420px the label of what is in view goes first. */
+.timeline-zoom-row { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 108px; color: var(--color-muted); }
+.timeline-zoom-row button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: transparent; color: inherit; font: 500 15px/1 var(--font-sans); }
+.timeline-zoom-row button:enabled { cursor: pointer; }
+.timeline-zoom-row button:enabled:hover { background: var(--color-raised); color: var(--color-fg); }
+.timeline-zoom-row button:disabled { color: var(--color-dim); opacity: .5; }
+.timeline-zoom-slider { appearance: none; -webkit-appearance: none; flex: 0 1 120px; width: 120px; min-width: 56px; height: 16px; margin: 0 2px; background: transparent; cursor: pointer; }
+.timeline-zoom-slider:disabled { cursor: default; opacity: .5; }
+.timeline-zoom-slider::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(90deg, #8f8f8f var(--zoom-at, 0%), #2e2e2e var(--zoom-at, 0%)); }
+.timeline-zoom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 10px; margin-top: -4px; border-radius: 50%; background: #f1f1f1; box-shadow: 0 1px 3px rgb(0 0 0 / 60%); }
+.timeline-zoom-slider::-moz-range-track { height: 2px; border-radius: 1px; background: #2e2e2e; }
+.timeline-zoom-slider::-moz-range-progress { height: 2px; border-radius: 1px; background: #8f8f8f; }
+.timeline-zoom-slider::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: #f1f1f1; }
+.timeline-zoom-slider:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+/* Why the last ⌘Z couldn't take its step back, beside the zoom. */
+.timeline-undo { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; font: 12px/1 var(--font-sans); }
+.timeline-undo-error { min-width: 0; overflow: hidden; color: var(--color-bad); text-overflow: ellipsis; white-space: nowrap; }
+/* What is in view ("Fit", "12 s", "2:30"), in a fixed width so −, the slider and + never move as it changes. */
+.timeline-zoom-level { flex: none; width: 7ch; margin-left: 2px; color: var(--color-dim); font: 12px/1 var(--font-time); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+@container timeline-foot (max-width: 420px) { .timeline-zoom-level { display: none; } }
+.timeline-filmstrip > div, .filmstrip-held > div { min-width: 0; overflow: hidden; background: var(--color-raised); }
+.timeline-filmstrip img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.timeline-filmstrip img[hidden] { display: none; }
+/* Ready pictures fade in while the other slots continue loading. */
+.timeline-filmstrip img { position: relative; opacity: 0; transition: opacity .25s ease; }
+.timeline-sheet-cell { display: flex; align-items: center; justify-content: center; container-type: size; }
+.timeline-sheet-cell > span { flex: none; position: relative; overflow: hidden; }
+.timeline-sheet-cell img { position: absolute; top: 0; max-width: none; object-fit: fill; }
+.timeline-filmstrip:not(.is-loading) img[data-loaded] { opacity: 1; }
+/* While the timeline zooms, the pictures it has move with it on a canvas under the slots, which step aside. Where it stops
+   they come back over it, and the new stretch's own pictures fade in as they land. */
+.timeline-filmstrip > canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.timeline-filmstrip.is-backed > div { background: transparent; }
+.timeline-filmstrip > div:not(.filmstrip-held, .filmstrip-wait) { transition: opacity .2s ease; }
+.timeline-filmstrip.is-moving > div { opacity: 0; transition: none; }
+.timeline-filmstrip.is-backed.is-arriving img { transition-delay: 0s; }
+/* A rebuilt lane keeps the stills it replaced over its slots until its own land, then fades them out as those fade in. */
+.filmstrip-held {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  display: grid; grid-auto-flow: column; grid-template-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr);
+  transition: opacity .25s ease .28s;
+}
+.filmstrip-held[data-leaving] { opacity: 0; }
+.filmstrip-held > div { transition: opacity .25s ease .28s; }
+.filmstrip-held > [data-covered] { opacity: 0; }
+.timeline-filmstrip .filmstrip-held img { opacity: 1; transition: none; }
+/* The playhead's time rides a layer as wide as the timeline, set just left of it (right: 100%), so translateX(N%) is N%
+   of the timeline (TimelineSlider's playheadTransforms) and never reaches past its right edge. The label sits at the
+   layer's right edge and anchors itself (translateX(-N%) of its own width), and glides when its layer does. */
+.timeline-playhead-time { position: absolute; top: 1px; right: 100%; width: 100%; pointer-events: none; }
+.timeline-playhead-label {
+  position: absolute; top: 0; left: 100%; padding: 1px 4px; border-radius: 3px; background: var(--color-fg); color: var(--color-bg);
+  font: 11px/14px var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; transition: inherit;
+}
+.timeline-message-time { position: absolute; z-index: 2; top: 0; bottom: 0; border-left: 1px dashed var(--color-fg); pointer-events: none; }
+.timeline-message-time::before { content: ""; position: absolute; top: 0; left: -3px; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--color-fg); box-shadow: 0 0 0 1px #222; }
+/* The playhead is its own compositing layer and moves only by transform, so WebKit repaints nothing as it goes and
+   leaves no 1px subpixel trails from the cap's clip-path along the ruler. The layer is as wide as the timeline and
+   set just left of it (right: 100%): translateX(N%) puts its right edge, where the line and cap are drawn, N% along,
+   as `left: N%` did, and it never reaches past the timeline's right edge. */
+.timeline-playhead {
+  position: absolute; z-index: 1; inset-block: calc(var(--ruler-height) - 12px) -2px; right: 100%; width: 100%;
+  will-change: transform; pointer-events: none;
+}
+.timeline-playhead::after {
+  content: ""; position: absolute; top: 6px; bottom: 0; right: -1px; width: 2px;
+  background: #fff; box-shadow: 0 0 6px rgb(255 255 255 / 60%), 0 0 0 .5px rgb(0 0 0 / 40%); border-radius: 1px;
+}
+/* A jump glides: the playhead and its time slide to the new place (GLIDE_MS in TimelineScrubber). */
+/* A stretch the editor marks for their message: a drag along the ruler draws it, and each end has a handle. */
+.timeline-slider.is-picking-range { outline: 1.5px solid var(--color-accent-soft); outline-offset: 2px; cursor: crosshair; }
+.timeline-slider.is-picking-range > * { pointer-events: none; }
+.timeline-range-guide {
+  position: absolute; z-index: 10; left: 50%; bottom: calc(100% + 11px); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 8px; pointer-events: none;
+  background: #29272e; border: 1px solid #534961; box-shadow: 0 3px 12px rgb(0 0 0 / 20%); color: var(--color-fg);
+  font: 470 12.5px/18px var(--font-sans); white-space: nowrap;
+}
+.timeline-range-guide svg { color: var(--color-accent-soft); }
+.timeline-range-guide kbd { margin-left: 5px; border: 1px solid #554e5d; border-radius: 4px; padding: 0 4px; color: #c4bdce; font: 11px/16px var(--font-mono); }
+.timeline-range-zone { position: absolute; inset: 0 0 auto; height: var(--ruler-height); cursor: crosshair; }
+.timeline-range { position: absolute; z-index: 2; inset-block: 0; min-width: 2px; pointer-events: none; border-radius: 3px;
+  background: color-mix(in srgb, var(--color-fg) 10%, transparent); border-inline: 1.5px solid var(--color-fg); }
+.timeline-range.is-live { background: color-mix(in srgb, var(--color-fg) 16%, transparent); }
+/* A handle is the full height of the timeline, so the end's line can be held anywhere along it. Its grip is drawn on the ruler. */
+.timeline-range-handle { position: absolute; z-index: 4; top: 0; bottom: 0; width: 18px; margin-left: -9px; padding: 0; border: 0; background: none;
+  cursor: ew-resize; touch-action: none; }
+.timeline-range-handle::before { content: ""; position: absolute; top: 2px; left: 3px; width: 12px; height: calc(var(--ruler-height) - 4px); box-sizing: border-box;
+  border-radius: 4px; background: var(--color-fg) linear-gradient(to right, transparent 4px, var(--color-bg) 4px 5px, transparent 5px 7px, var(--color-bg) 7px 8px, transparent 8px) no-repeat 0 7px / 12px calc(100% - 14px);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / 45%); }
+.timeline-range-handle.is-held::before { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-fg) 30%, transparent); }
+.timeline-range-handle.is-snapped::before { box-shadow: 0 0 0 3px rgba(255, 160, 156, .75); }
+.timeline-range-time { position: absolute; z-index: 5; top: 1px; transform: translateX(-50%); padding: 1px 5px; border-radius: 3px; background: var(--color-fg); color: var(--color-bg);
+  font: 11px/14px var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* Floating pill centered above a settled marked range so the editor sees a direct × right on the timeline. */
+.timeline-range-pill { position: absolute; z-index: 6; bottom: calc(100% + 5px); transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 3px 0 8px; border-radius: 999px;
+  background: var(--color-fg); color: var(--color-bg); font: 600 11px/1 var(--font-time); font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 45%), 0 0 0 .5px rgb(0 0 0 / 35%); cursor: default; }
+.timeline-range-pill.is-lit { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fg) 40%, transparent), 0 2px 8px rgb(0 0 0 / 45%); }
+.cut-transport:has(.edit-card) .timeline-range-pill { bottom: calc(100% + 2px); }
+.timeline-range-clear { display: inline-grid; place-items: center; width: 17px; height: 17px; padding: 0; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg) 13%, transparent); color: var(--color-bg); cursor: pointer; transition: background-color .12s ease, transform .12s ease; }
+.timeline-range-clear:hover { background: color-mix(in srgb, var(--color-bg) 24%, transparent); }
+.timeline-range-clear:active { transform: scale(.93); }
+.timeline-range-clear:focus-visible { outline: 1px solid color-mix(in srgb, var(--color-bg) 60%, transparent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .timeline-range-clear { transition: none; } .timeline-range-clear:active { transform: none; } }
+.timeline-range-menu { position: fixed; z-index: 50; min-width: 148px; border-radius: 10px; }
+.timeline-range-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  padding: 5px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--color-fg);
+  font: 12.5px/1.3 var(--font-sans); text-align: left; cursor: pointer; }
+.timeline-range-menu-item:hover, .timeline-range-menu-item:focus-visible { background: var(--color-raised); outline: none; }
+.timeline-range-menu-key { font: 500 10.5px/1 var(--font-mono); color: var(--color-dim); }
+/* While a range is drawn, its own times are the ones to read: the bubble under the pointer steps aside. */
+.timeline-track.is-marking .scrub-preview { display: none; }
+/* While a drag is held, the scrub preview says once, quietly, that dragging up steps frame by frame. */
+.scrub-preview-hint { display: block; padding: 0 6px 4px; color: var(--color-dim); font: 11px/1.3 var(--font-sans); }
+.scrub-preview-hint[hidden] { display: none; }
+
+/* Inline magnified audio lens inside the timeline's waveform lane while scrubbing frame-by-frame or holding a marked range end. */
+.timeline-slider.is-wave-zoom .timeline-waveform > svg { opacity: .3; }
+.timeline-slider.is-wave-zoom .timeline-playhead { z-index: 6; }
+.waveform-zoom-lens {
+  position: absolute; z-index: 5; bottom: -3px; height: calc(var(--wave-height) + 12px);
+  border-radius: 7px; background: var(--color-panel); color: rgb(255 255 255 / 88%);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 55%);
+  overflow: hidden; pointer-events: none;
+}
+.waveform-zoom-lens > svg { display: block; width: 100%; height: 100%; }
+/* Zoomed audio strip embedded inside the compact cut-edge loupe above the timeline so the timeline waveform stays uncovered. */
+.waveform-zoom-inline {
+  display: block; position: relative; width: 100%; height: 28px; border-radius: 4px;
+  background: var(--color-bg); color: rgb(255 255 255 / 86%);
+  border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
+  overflow: hidden; pointer-events: none;
+}
+.waveform-zoom-inline > svg { position: relative; z-index: 2; display: block; width: 100%; height: 100%; }
+.waveform-zoom-band { position: absolute; z-index: 1; top: 0; bottom: 0; pointer-events: none; }
+.waveform-zoom-band.is-cut { background: rgba(255, 160, 156, .20); border-inline: 1px solid rgba(255, 160, 156, .65); }
+.waveform-zoom-band.is-call { background: rgba(237, 194, 133, .20); border-inline: 1px solid rgba(237, 194, 133, .65); }
+.waveform-zoom-band.is-edit { background: color-mix(in srgb, var(--color-fg) 10%, transparent); border-inline: 1px solid color-mix(in srgb, var(--color-fg) 45%, transparent); }
+.waveform-zoom-origin { position: absolute; z-index: 2; top: 0; bottom: 0; width: 0; border-left: 1px dashed color-mix(in srgb, var(--color-fg) 45%, transparent); pointer-events: none; }
+.waveform-zoom-frame {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--lens-cursor); width: var(--lens-frame-width);
+  transform: translateX(-50%); background: color-mix(in srgb, var(--color-fg) 9%, transparent); border-inline: 1px solid color-mix(in srgb, var(--color-fg) 15%, transparent);
+}
+.waveform-zoom-needle {
+  position: absolute; z-index: 4; top: 0; bottom: 0; left: var(--lens-cursor); width: 1.5px;
+  transform: translateX(-50%); background: #fff; box-shadow: 0 0 6px rgb(255 255 255 / 55%);
+}
+.waveform-zoom-mask-l, .waveform-zoom-mask-r { position: absolute; z-index: 3; top: 0; bottom: 0; width: 20px; pointer-events: none; }
+.waveform-zoom-mask-l { left: 0; background: linear-gradient(90deg, var(--color-panel) 0%, transparent 100%); }
+.waveform-zoom-mask-r { right: 0; background: linear-gradient(270deg, var(--color-panel) 0%, transparent 100%); }
+.waveform-zoom-inline .waveform-zoom-mask-l, .waveform-zoom-inline .waveform-zoom-mask-r { width: 16px; }
+.waveform-zoom-inline .waveform-zoom-mask-l { background: linear-gradient(90deg, var(--color-bg) 0%, transparent 100%); }
+.waveform-zoom-inline .waveform-zoom-mask-r { background: linear-gradient(270deg, var(--color-bg) 0%, transparent 100%); }
+@media (prefers-reduced-motion: no-preference) {
+  .timeline-waveform > svg { transition: opacity .12s ease; }
+  .waveform-zoom-lens { animation: waveform-lens-in .12s ease-out both; transform-origin: center bottom; }
+  .timeline-range-loupe.is-compact { animation: cut-loupe-in .1s ease-out both; }
+}
+@keyframes waveform-lens-in { from { opacity: 0; transform: scale(.96, .88); } }
+@keyframes cut-loupe-in { from { opacity: 0; transform: translateX(-50%) translateY(3px); } }
+
+.timeline-track.is-marking .timeline-playhead-time { visibility: hidden; }
+/* The close-up shared by drag-up scrubbing and range/edge precision: a strip of pictures, one a frame, slides under a line fixed in
+   its middle. The active frame is magnified in the centre and its neighbours step down in size on each side. */
+.timeline-range-loupe { --loupe-picture: 88px; --loupe-ticks: 18px; --loupe-width: min(100%, calc(var(--loupe-picture) * 9)); --loupe-half: calc(var(--loupe-width) / 2);
+  position: absolute; z-index: 11; bottom: calc(100% + 8px);
+  width: var(--loupe-width); box-sizing: border-box; transform: translateX(-50%); display: grid; gap: 6px; padding: 8px;
+  border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-panel); box-shadow: 0 8px 24px rgb(0 0 0 / 45%); pointer-events: none; }
+.timeline-range-loupe.is-compact {
+  --loupe-ticks: 15px;
+  --loupe-width: min(100%, max(260px, calc(var(--loupe-picture) * 6.41 + 14px)));
+  gap: 5px; padding: 6px;
+  background: color-mix(in srgb, var(--color-panel) 94%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.timeline-range-loupe-head { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.timeline-range-loupe.is-compact .timeline-range-loupe-head {
+  flex-direction: row; justify-content: center; flex-wrap: nowrap; gap: 6px; min-width: 0; overflow: hidden;
+  font-size: 11.5px; line-height: 1.3; white-space: nowrap;
+}
+.timeline-range-loupe-head b { padding: 2px 6px; border-radius: 3px; background: var(--color-fg); color: var(--color-bg); font: 600 12px/1.2 var(--font-time); font-variant-numeric: tabular-nums; }
+.timeline-range-loupe.is-compact .timeline-range-loupe-head b { flex: none; padding: 2px 5px; font-size: 11px; line-height: 1; }
+.timeline-range-loupe-head small { color: rgba(255, 160, 156, .95); font-size: 11px; }
+.timeline-range-loupe-row { position: relative; height: calc(var(--picture-height) + var(--loupe-ticks)); overflow: hidden; border-radius: 3px;
+  background: linear-gradient(to top, var(--color-raised) var(--loupe-ticks), transparent var(--loupe-ticks)); }
+.timeline-range-loupe-film { position: absolute; inset: 0 auto 0 50%; }
+/* A picture's still is cropped to its slot, its size set by its distance from the held frame and its foot on the tick band; its
+   frame tick hangs under it, and a whole second's is taller and carries its time. The ones beside the held frame are dimmer. */
+.timeline-range-loupe-picture { position: absolute; opacity: .7; transition: left 70ms linear, top 70ms linear, width 70ms linear, height 70ms linear; }
+.timeline-range-loupe-picture.is-now { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .timeline-range-loupe-picture { transition: none; } }
+.timeline-range-loupe-still { position: absolute; inset: 0; overflow: hidden; background: #000; box-shadow: inset -1px 0 0 var(--color-bg); }
+.timeline-range-loupe-still img { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.timeline-range-loupe-still img[style] { object-fit: fill; }
+.timeline-range-loupe-tick { position: absolute; left: 50%; top: calc(100% + 2px); width: 1px; height: 4px; background: var(--color-dim); }
+.timeline-range-loupe-tick.is-second { height: 8px; background: var(--color-muted); }
+.timeline-range-loupe-tick.is-edge { top: 0; height: calc(100% + 12px); width: 2px; margin-left: -1px; background: rgba(255, 160, 156, .9); }
+.timeline-range-loupe-picture > small { position: absolute; left: calc(50% + 4px); top: calc(100% + 4px); color: var(--color-muted); font: 10px/1 var(--font-time); white-space: nowrap; }
+/* The side of the line the range holds is shaded on the tick band (omitted during plain drag-up scrubbing). */
+.timeline-range-loupe[data-inside="before"] .timeline-range-loupe-row::after { content: ""; position: absolute; inset: auto 50% 0 0; height: var(--loupe-ticks); background: color-mix(in srgb, var(--color-fg) 14%, transparent); pointer-events: none; }
+.timeline-range-loupe[data-inside="after"] .timeline-range-loupe-row::after { content: ""; position: absolute; inset: auto 0 0 50%; height: var(--loupe-ticks); background: color-mix(in srgb, var(--color-fg) 14%, transparent); pointer-events: none; }
+.timeline-range-loupe[data-tone="cut"][data-inside] .timeline-range-loupe-row::after { background: rgba(255, 160, 156, .22); }
+.timeline-range-loupe[data-tone="call"][data-inside] .timeline-range-loupe-row::after { background: rgba(237, 194, 133, .22); }
+.timeline-range-loupe-now { position: absolute; z-index: 1; top: 0; left: 50%; height: var(--picture-height); width: var(--held-picture); margin-left: calc(var(--held-picture) / -2);
+  box-sizing: border-box; border: 2px solid var(--color-fg); border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 50%); }
+.timeline-range-loupe-now::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: var(--loupe-ticks); margin-left: -1px; background: var(--color-fg); }
+.timeline-range-loupe-hint { justify-self: center; justify-content: center; text-align: center; color: var(--color-dim); font-size: 11px; }
+.timeline-range-loupe.is-compact .timeline-range-loupe-hint { font-size: 10.5px; }
+.timeline-playhead.is-gliding, .timeline-playhead-time.is-gliding { transition: transform .26s cubic-bezier(.3, .7, .3, 1); }
+.timeline-playhead::before {
+  content: ""; position: absolute; z-index: 1; right: -4.5px; top: 1px;
+  width: 9px; height: 9px; background: #fff; clip-path: polygon(0 0, 100% 0, 100% 54%, 50% 100%, 0 54%);
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 55%));
+}
+.edit-card-icon { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: none;
+  color: var(--color-dim); cursor: pointer; }
+.edit-card-icon:enabled:hover { background: var(--color-raised); color: var(--color-fg); }
+.edit-card-icon[aria-expanded="true"], .edit-card-icon[aria-pressed="true"] { background: var(--color-raised); color: var(--color-fg); }
+.edit-card-icon:disabled { opacity: .35; cursor: default; }
+.edit-card-icon:focus-visible { outline-offset: -2px; }
+.edit-card-before.is-flash { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fg) 22%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .edit-card-before.is-flash { animation: before-toggle-flash 1.6s ease-out; }
+}
+@keyframes before-toggle-flash {
+  0%, 35% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-fg) 40%, transparent), 0 0 16px color-mix(in srgb, var(--color-fg) 30%, transparent); }
+  100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-fg) 22%, transparent), 0 0 16px transparent; }
+}
+
+.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.review-removed { color: var(--color-bad); text-decoration: none; }
+.other-takes { display: grid; gap: 2px; color: var(--color-muted); }
+.other-takes-head { font-size: 11.5px; color: var(--color-dim); }
+.other-takes ul { display: grid; gap: 2px; }
+.other-takes li { display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.other-take-time { font: 11px var(--font-time); color: var(--color-dim); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; }
+.other-take-text { overflow-wrap: anywhere; }
+
+.reading-time { color: var(--color-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.reading-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 clamp(14px, 3%, 24px) 20px; }
+.reading-turn { max-width: 70ch; padding: 13px 0 14px; margin-inline: auto; }
+.reading-turn-head { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; }
+.reading-speaker { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 650; color: var(--color-fg); }
+.reading-speaker[data-known="false"] { color: var(--color-muted); font-weight: 450; }
+.reading-speaker i { width: 6px; height: 6px; border-radius: 50%; background: #9eb6ca; }
+.reading-speaker i[data-tone="2"] { background: #c6ac92; }
+.reading-speaker i[data-tone="3"] { background: #aaa1bd; }
+.reading-speaker i[data-tone="host"], .reading-speaker i[data-tone="0"] { background: #9db9aa; }
+.reading-speaker i[data-tone="unknown"] { background: transparent; border: 1px solid var(--color-dim); }
+.reading-time { margin-left: auto; padding: 1px 3px; font-family: var(--font-time); border-radius: 3px; }
+.reading-time:only-child { margin-left: 0; }
+.reading-time:hover, .reading-time:focus-visible { color: var(--color-fg); background: var(--color-raised); }
+.reading-passage { margin: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.reading-passage + .reading-passage { margin-top: 7px; }
+
+.review-actions button[data-key]::after {
+  content: attr(data-key);
+  content: attr(data-key) / "";
+  font-size: 10px;
+  opacity: .75;
+}
+
+/* The files the next message carries: a line attached to the top of the box, one row each, read as the queue's rows
+   are. It sits nearest the box. */
+.composer-dock { position: relative; }
+.composer-files { min-width: 0; margin-bottom: calc(-1 * var(--model-row-gap, 9px)); padding: 2px 4px; border: 1px solid var(--color-line); border-bottom: 0;
+  border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .03); font-size: 12.5px; color: var(--color-muted); }
+.composer-files + .composer-box { border-top-left-radius: 0; border-top-right-radius: 0; }
+.composer-aim-line + .composer-files { border-radius: 0; }
+/* Where the message goes is a flush context row on top of the box, read as attached-file rows are. */
+.composer-aim-line { position: relative; display: flex; align-items: center; min-width: 0; min-height: 30px; margin-bottom: calc(-1 * var(--model-row-gap, 9px));
+  padding: 2px 4px; border: 1px solid var(--color-line); border-bottom: 0; border-radius: 10px 10px 0 0; background: rgba(255, 255, 255, .03); }
+.composer-aim-line + .composer-box { border-top-left-radius: 0; border-top-right-radius: 0; }
+.composer-file { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 30px; padding: 0 4px 0 6px; border-radius: 6px; }
+.composer-file:hover, .composer-file:focus-within { background: var(--color-raised); color: var(--color-fg); }
+.composer-file-icon { flex: none; display: inline-grid; place-items: center; width: 16px; color: var(--color-dim); }
+/* A picture leads its row with a little preview of itself, in its own shape: wide for a screenshot, narrow for a phone's. */
+.composer-file-icon.is-thumb { width: auto; min-width: 28px; max-width: 72px; height: 36px; margin: 4px 0; overflow: hidden; border-radius: 5px; background: #000;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 16%); }
+.composer-file-icon.is-thumb img { width: auto; max-width: 72px; height: 36px; object-fit: cover; display: block; }
+.composer-file-name { flex: 1 1 6em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composer-file.is-adding .composer-file-name { color: var(--color-dim); }
+.composer-file-state { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-dim); }
+.composer-file-state.is-bad { color: var(--color-bad); }
+.composer-file-remove { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none;
+  color: var(--color-dim); cursor: pointer; }
+.composer-file:hover .composer-file-remove, .composer-file-remove:focus-visible { color: var(--color-muted); }
+.composer-file-remove:hover { background: var(--color-line); color: var(--color-fg); }
+/* A file held over the box: the box takes it for the message, not the project. */
+.composer-drop { position: absolute; inset: 4px; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 8px 12px; border: 2px dashed rgba(241, 241, 241, .4); border-radius: 10px;
+  background: rgba(24, 24, 24, .95); color: var(--color-fg); font-size: 13px; font-weight: 500; text-align: center; pointer-events: none; }
+.composer-drop small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 400; color: var(--color-muted); }
+.composer-drop.is-media-drop {
+  inset: 8px; z-index: 12; padding: 4px 12px; border-color: rgba(165, 122, 214, .75); border-radius: 12px;
+  background: rgba(24, 18, 34, .92); backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 1px rgba(165, 122, 214, .28);
+}
+.composer-drop.is-media-drop small { color: var(--color-accent-soft); }
+.composer-dock.is-media-drag-hint .composer-box {
+  border-style: dashed; border-color: rgba(165, 122, 214, .55);
+  box-shadow: 0 0 0 1px rgba(165, 122, 214, .18);
+}
+.composer-media-hint {
+  position: absolute; left: 50%; bottom: calc(100% + 6px); z-index: 12; transform: translateX(-50%);
+  padding: 4px 10px; border: 1px solid rgba(165, 122, 214, .45); border-radius: 999px;
+  background: rgba(24, 18, 34, .94); backdrop-filter: blur(6px);
+  color: var(--color-accent-soft); font-size: 11.5px; font-weight: 500; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+/* Files held over the whole chat column attach to the next message rather than importing to media. */
+.chat-drop-overlay { position: absolute; inset: 10px; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 16px; border: 2px dashed rgba(241, 241, 241, .42); border-radius: 12px; background: rgba(18, 18, 18, .92); backdrop-filter: blur(6px);
+  color: var(--color-fg); font-size: 13.5px; font-weight: 500; text-align: center; pointer-events: none; }
+.chat-drop-overlay small { font-size: 12px; font-weight: 400; color: var(--color-muted); }
+/* Quiet outline shown on the other drop zone while files are dragged over the window, so both targets are clear. */
+.drop-zone-hint { position: absolute; inset: 10px; z-index: 9; display: flex; align-items: flex-start; justify-content: center; padding: 14px;
+  border: 1.5px dashed rgba(241, 241, 241, .2); border-radius: 12px; pointer-events: none; }
+.drop-zone-hint-pill { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: 999px; background: rgba(20, 20, 20, .92); backdrop-filter: blur(6px);
+  color: var(--color-muted); font-size: 11.5px; font-weight: 500; }
+
+/* A rail on the right of the player is resized from its left edge. */
+.chat-divider.is-left { right: auto; left: -5px; }
+
+/* Marks the editor draws on the picture for the next message (`PictureMarks`): over the picture's own box, in the
+   app's white with a dark edge so they read on any footage. While marking, the picture takes the pointer and a small
+   bar at its top left holds the tools. */
+.picture-marks { z-index: 3; pointer-events: none; }
+.picture-marks-frame { container-type: size; }
+.picture-marks[data-marking] .picture-marks-frame { pointer-events: auto; cursor: crosshair; touch-action: none; }
+.picture-marks[data-dragging] .picture-marks-frame { pointer-events: auto; cursor: grabbing; touch-action: none; }
+.picture-marks-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--color-fg);
+  stroke-width: 3px; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 65%)); }
+.picture-marks-lines rect:not(.picture-mark-hit) { fill: color-mix(in srgb, var(--color-fg) 8%, transparent); }
+.picture-marks-lines [data-active]:not(.picture-mark-hit) { stroke: #fff; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-fg) 65%, transparent)); }
+.picture-marks-lines rect:not(.picture-mark-hit)[data-active] { fill: color-mix(in srgb, var(--color-fg) 16%, transparent); }
+.picture-marks-lines .picture-mark-hit { fill: none; stroke: transparent; stroke-width: 18px; filter: none; pointer-events: stroke; cursor: grab; touch-action: none; }
+.picture-marks-lines rect.picture-mark-hit,
+.picture-marks-lines polyline.picture-mark-hit[data-closed] { fill: transparent; pointer-events: all; }
+.picture-marks[data-drawing] .picture-mark-hit,
+.picture-marks[data-drawing] [data-grabbable] { pointer-events: none; }
+.picture-marks[data-dragging] .picture-mark-hit,
+.picture-marks[data-dragging] [data-grabbable] { cursor: grabbing; }
+.picture-mark-point { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%; background: var(--color-fg); box-shadow: 0 1px 3px rgb(0 0 0 / 65%); }
+.picture-mark-point[data-grabbable] { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; transition: transform .1s ease; }
+.picture-mark-point[data-grabbable]::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.picture-mark-point[data-active] { transform: scale(1.12); background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 80%); }
+/* Above the picture, in a row of its own: nothing of it covers the video. Outside Notes mode this top row moves the
+   window as the columns beside it do: flush with the top edge (54px) while keeping its controls in the same spot. */
+.stage-topbar { position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; margin-bottom: 8px; }
+.stage-topbar-start { flex: 1 1 0; min-width: min-content; display: flex; align-items: center; justify-content: flex-start; }
+.stage-topbar-center { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.stage-topbar-end { flex: 1 1 0; min-width: min-content; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.stage-topbar .picture-mark-anchor { margin-bottom: 0; }
+.simple-stage:not(:has(> .notes-mode-head)) .cut-preview:not([data-expanded="true"]):has(> .stage-topbar) { padding-top: 0; }
+.simple-stage:not(:has(> .notes-mode-head)) .cut-preview:not([data-expanded="true"]) > .stage-topbar {
+  width: auto;
+  min-height: 54px;
+  margin: 0 calc(-1 * clamp(16px, 2vw, 28px)) 4px;
+  padding: 16px clamp(16px, 2vw, 28px) 4px;
+}
+/* When a blank or importing project has no controls above the picture yet, the top 54px over the player still moves the window. */
+.stage-drag-strip { position: absolute; inset: 0 0 auto; z-index: 6; height: 54px; }
+.picture-mark-anchor { position: relative; z-index: 6; align-self: flex-start; flex: none; margin-bottom: 8px; }
+.picture-mark-tools { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px;
+  background: rgb(11 11 11 / 80%); border: 1px solid rgb(255 255 255 / 12%); color: var(--color-muted); backdrop-filter: blur(8px); cursor: default; }
+.picture-mark-item { display: inline-flex; }
+.picture-mark-tool { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.picture-mark-tool:hover:enabled { color: var(--color-fg); }
+.picture-mark-tool[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.picture-mark-tool:disabled { opacity: .35; pointer-events: none; }
+.picture-mark-tool:focus-visible { outline: 1px solid rgba(244, 241, 233, .6); outline-offset: 1px; }
+.picture-mark-sep { width: 1px; height: 16px; margin: 0 3px; background: rgb(255 255 255 / 15%); }
+/* After Clear: the marked frame's time and how many marks it holds. */
+.picture-mark-status { padding: 0 9px 0 6px; color: var(--color-dim); font-size: 12px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.picture-mark-time { font-family: var(--font-time); }
+/* Zoom and the transcript can narrow the player even without project tabs. Keep its tools clear
+   of the project name. Relative breakpoints track the zoomed type in WebKit. */
+.cut-preview:has(> .stage-topbar) { container: project-heading / inline-size; }
+@container project-heading (width < 35rem) {
+  .stage-topbar-start, .stage-topbar-end { flex: 1 0 auto; }
+  .stage-topbar-end .version-pill { max-width: 126px; gap: 4px; padding-inline: 6px; }
+}
+@container project-heading (width < 27.5rem) {
+  .stage-topbar-end .version-pill { width: 36px; padding: 0; justify-content: center; }
+  .stage-topbar-end .version-pill-icon { display: inline-flex; }
+  .stage-topbar-end .version-pill > :not(.version-pill-icon, .req-mark) { display: none; }
+  .stage-topbar { flex-wrap: wrap; row-gap: 3px; }
+  .stage-topbar-start { flex: none; min-width: 0; justify-content: center; }
+  .stage-topbar-start:has(.picture-mark-status) { flex-basis: 100%; }
+  .stage-topbar-center { flex: 1 1 0; }
+  .stage-topbar-end { flex: none; }
+  /* Anchor both menus to the full heading when the buttons move off center. */
+  .stage-topbar :is(.project-info, .version-switcher) { position: static; }
+  .stage-topbar :is(.project-info-menu, .version-menu) {
+    inset-inline: 6px; width: auto; min-width: 0; max-width: 320px; margin-inline: auto; transform: none;
+    max-height: 65dvh; overflow-y: auto;
+  }
+}
+@container project-heading (width < 20rem) {
+  .stage-topbar-start { flex-basis: 100%; }
+  .picture-mark-anchor { max-width: 100%; }
+  .picture-mark-tools { flex-wrap: wrap; justify-content: center; border-radius: 14px; }
+  .timeline-foot { flex-wrap: wrap; height: auto; row-gap: 4px; }
+}
+.picture-mark-tip { position: absolute; top: calc(100% + 6px); left: 0; pointer-events: none; width: max-content; max-width: 245px;
+  padding: 6px 10px; border-radius: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--color-panel); border: 1px solid var(--color-line); color: var(--color-muted);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 40%); font-size: 12px; line-height: 1.35; }
+.picture-mark-tip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.picture-mark-tip-head strong { font-weight: 500; color: var(--color-fg); }
+.picture-mark-tip-head kbd { padding: 0 5px; border-radius: 4px; border: 1px solid rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 8%); color: var(--color-fg); font: 500 10.5px/1.5 var(--font-mono, ui-monospace, monospace); }
+.picture-mark-tip-desc { color: var(--color-muted); white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .picture-mark-tip { animation: picture-mark-tip-in 90ms ease-out; }
+  @keyframes picture-mark-tip-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+/* The marked frame on the line of files over the message box: its picture with the marks, then its name. */
+.composer-marked-frame, .composer-file-preview { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.composer-file-preview:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; border-radius: 5px; }
+.composer-marked-picture { position: relative; flex: none; width: 64px; height: 36px; margin: 4px 0; overflow: hidden; border-radius: 5px; background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / 18%); }
+.composer-marked-picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.composer-marked-picture .picture-marks-lines { stroke-width: 1.25px; filter: none; }
+.composer-marked-picture .picture-mark-point { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: none; }
+/* A request's marked frame sits before the editor's words in its band, with the marks on it. */
+.unit-marked-frame { float: left; display: block; width: 48px; height: 27px; margin: 1px 9px 0 0; padding: 0; border: 0; overflow: hidden; border-radius: 3px; background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / 18%); cursor: pointer; transition: box-shadow 120ms ease, filter 120ms ease; }
+.unit-marked-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.unit-marked-frame:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 38%); filter: brightness(1.08); }
+.unit-marked-frame:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+/* Files attached to a sent or queued chat message: compact image thumbnails and icon pills for audio, video, and docs. */
+.unit-attachments { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.unit > .unit-attachments { margin-top: 6px; }
+.unit-attachment { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; padding: 3px 8px 3px 6px;
+  border: 1px solid rgb(255 255 255 / 12%); border-radius: 7px; background: rgb(255 255 255 / 6%); font: inherit; font-size: 11.5px; line-height: 1.3; color: var(--color-muted); text-align: left; }
+.unit-attachment.is-image { padding: 3px 8px 3px 3px; }
+.unit-attachment.is-previewable { cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease; }
+.unit-attachment.is-previewable:hover { border-color: rgb(255 255 255 / 26%); background: rgb(255 255 255 / 11%); }
+.unit-attachment.is-previewable:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+.unit-attachment-media { flex: none; width: 28px; height: 20px; overflow: hidden; border-radius: 4px; background: #000; display: inline-grid; place-items: center;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 14%); }
+.unit-attachment-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.unit-attachment-icon { flex: none; display: inline-grid; place-items: center; width: 14px; color: var(--color-dim); }
+.unit-attachment-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); }
+
+/* Full-size modal preview for an attached image clicked in chat or the message box. */
+.image-preview-dialog { position: fixed; inset: 0; margin: auto; padding: 0; display: flex; flex-direction: column;
+  width: fit-content; height: fit-content; min-width: min(360px, calc(100vw - 32px)); max-width: min(1120px, calc(100vw - 32px)); max-height: 90dvh;
+  overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); color: var(--color-fg);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 72%); outline: none; }
+.image-preview-dialog::backdrop { background: rgb(0 0 0 / 74%); }
+.image-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; min-height: 46px;
+  padding: 8px 12px 8px 16px; border-bottom: 1px solid var(--color-seam, var(--color-line)); }
+.image-preview-title-wrap { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
+.image-preview-title { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--color-fg);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-preview-detail { flex: none; font-size: 12px; color: var(--color-dim); }
+.image-preview-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.image-preview-nav { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; }
+.image-preview-nav-btn { width: 26px; height: 26px; padding: 0; }
+.image-preview-chev-left { display: inline-flex; transform: rotate(180deg); }
+.image-preview-count { padding: 0 4px; font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.image-preview-stage { display: flex; align-items: center; justify-content: center; flex: 0 1 auto; min-height: 0; padding: 14px;
+  background: #0b0b0b; overflow: auto; }
+.image-preview-img { display: block; width: auto; height: auto; max-width: calc(min(1120px, 100vw - 32px) - 28px);
+  max-height: calc(90dvh - 76px); object-fit: contain; border-radius: 8px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 55%), 0 0 0 1px rgb(255 255 255 / 8%); }
+.image-preview-broken { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 32px;
+  color: var(--color-dim); font-size: 13px; }
+
+/* Quiet version switcher over the monitor, paired with the drawing pill on the left. */
+.version-switcher { position: relative; z-index: 8; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.version-pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; max-width: min(240px, 100%); min-width: 0; padding: 0 12px 0 11px;
+  border-radius: 999px; background: rgb(11 11 11 / 80%); border: 1px solid rgb(255 255 255 / 12%);
+  color: var(--color-fg); backdrop-filter: blur(8px); font-size: 12.5px; cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease; }
+.version-pill:hover, .version-pill[aria-expanded="true"] { border-color: rgb(255 255 255 / 24%); background: rgb(24 24 24 / 92%); }
+.version-pill:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+.version-pill-icon { display: none; flex: none; color: var(--color-muted); }
+.version-pill-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.version-pill .req-mark { width: 11px; height: 11px; }
+.version-pill-chev { display: inline-flex; flex: none; color: var(--color-dim); margin-left: 1px; transition: transform 140ms ease; }
+.version-pill-chev.is-open { transform: rotate(180deg); }
+
+.version-menu { position: absolute; top: calc(100% + 6px); right: 0; width: 312px; padding: 6px;
+  border-radius: 10px; background: var(--color-panel); border: 1px solid var(--color-line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%); font-size: 13px; z-index: 50; }
+.version-menu-head { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 6px; }
+.version-menu-title { display: inline-flex; align-items: center; gap: 4px; }
+.version-help-btn { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--color-dim); cursor: pointer; transition: color 120ms ease, background-color 120ms ease; }
+.version-help-btn:hover, .version-help-btn[aria-expanded="true"] { color: var(--color-fg); background: rgb(255 255 255 / 8%); }
+.version-help-btn:focus-visible { color: var(--color-fg); outline: 1px solid var(--color-focus); outline-offset: 1px; }
+.version-help-tip { position: absolute; top: calc(100% + 2px); left: 2px; right: 2px; z-index: 60;
+  display: flex; flex-direction: column; gap: 4px; padding: 9px 11px;
+  border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-panel);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 55%); font-size: 12px; line-height: 1.45; font-weight: 400;
+  color: var(--color-muted); text-align: left; pointer-events: none; }
+.version-help-tip[data-pinned] { pointer-events: auto; }
+.version-help-tip-title { font-weight: 500; color: var(--color-fg); }
+.version-menu-count { font-size: var(--text-detail); color: var(--color-dim); }
+.version-menu-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.version-row { position: relative; display: flex; align-items: center; gap: 2px; border-radius: 7px; }
+.version-row[data-active] { background: rgb(255 255 255 / 6%); }
+.version-row:hover { background: var(--color-raised); }
+.version-row-select { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 7px 6px 7px 8px;
+  border: 0; background: none; color: var(--color-fg); text-align: left; cursor: pointer; border-radius: 7px; }
+.version-row-glyph { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px;
+  background: rgb(255 255 255 / 5%); color: var(--color-muted); }
+.version-row[data-active] .version-row-glyph { color: var(--color-fg); background: rgb(255 255 255 / 10%); }
+.version-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.version-row-name { font-size: 13px; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.version-row-detail { font-size: var(--text-detail); color: var(--color-dim); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.version-row-check { flex: none; color: var(--color-fg); display: inline-flex; }
+/* A version Scarlet is at work on: the chat's turning ring and "Editing", before the check. */
+.version-row-editing { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 6px; border-radius: 999px;
+  background: rgb(255 255 255 / 7%); color: var(--color-fg); font-size: var(--text-detail); font-weight: 500; line-height: 1.4; white-space: nowrap; }
+.version-row-editing .req-mark { width: 10px; height: 10px; }
+/* Rename and Delete take no room until the row is pointed at or focused, so the check (and "Editing") sit at the right edge. */
+.version-row-actions { flex: none; display: flex; align-items: center; gap: 1px; width: 0; overflow: hidden; opacity: 0; transition: opacity 100ms ease; }
+.version-row:hover .version-row-actions, .version-row:focus-within .version-row-actions { width: auto; padding-right: 4px; opacity: 1; }
+.version-row-btn { width: 24px; height: 24px; padding: 0; color: var(--color-muted); }
+.version-row-btn:hover { color: var(--color-fg); }
+.version-row-btn.is-danger:hover { color: var(--color-bad); }
+.version-rename-form { display: flex; align-items: center; gap: 4px; width: 100%; padding: 4px 6px; }
+.version-rename-input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; font-size: 12.5px; }
+.version-menu-sep { margin: 6px 2px; border-top: 1px solid var(--color-line); }
+.version-new-btn { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 8px; border: 0; border-radius: 7px;
+  background: none; color: var(--color-fg); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+/* Its plus stands in the middle of the 22px the mixes above give their icons. */
+.version-new-btn > svg { flex: none; margin-inline: 4.5px; }
+.version-new-btn:hover, .version-new-btn:focus-visible { background: var(--color-raised); }
+
+/* Visual shape selector inside the New version modal. */
+.version-shape-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.version-shape-card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 6px 10px;
+  border-radius: 9px; border: 1px solid var(--color-line); background: rgb(255 255 255 / 2%);
+  color: var(--color-muted); cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+.version-shape-card:hover:not(:disabled) { border-color: rgb(255 255 255 / 24%); background: rgb(255 255 255 / 5%); color: var(--color-fg); }
+.version-shape-card[data-selected] { border-color: var(--color-fg); background: rgb(255 255 255 / 8%); color: var(--color-fg); }
+.version-shape-card:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+.version-shape-preview { display: grid; place-items: center; width: 34px; height: 30px; margin-bottom: 4px; }
+.version-shape-box { display: block; border-radius: 3px; border: 1.5px solid currentColor; background: rgb(255 255 255 / 4%); }
+.version-shape-card[data-selected] .version-shape-box { background: rgb(255 255 255 / 14%); }
+.version-shape-ratio { font-size: 12.5px; font-weight: 600; color: var(--color-fg); line-height: 1.2; }
+.version-shape-label { font-size: var(--text-detail); color: var(--color-muted); line-height: 1.2; }
+.version-shape-size { font-size: var(--text-detail); color: var(--color-dim); margin-top: 2px; }
+
+/* Quiet centered project title and clean-list info dropdown over the video player. */
+.project-info { position: relative; z-index: 8; max-width: 100%; min-width: 0; }
+.project-info-trigger { display: inline-flex; align-items: center; gap: 7px; height: 34px; max-width: 100%; min-width: 0;
+  padding: 0 9px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--color-fg);
+  font-size: 13px; cursor: pointer; transition: border-color 120ms ease, background-color 120ms ease; }
+.project-info-trigger:hover { background: rgb(255 255 255 / 6%); }
+.project-info-trigger[aria-expanded="true"] { background: rgb(255 255 255 / 8%); border-color: rgb(255 255 255 / 14%); }
+.project-info-trigger:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; }
+.project-info-name { min-width: 0; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-info-sep { flex: none; color: rgb(255 255 255 / 24%); font-size: 12px; }
+.project-info-device { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 5px; max-width: 140px; font-size: 12px; color: var(--color-muted); }
+.project-info-device-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-info-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--color-dim); }
+.project-info-dot.is-bad { background: var(--color-bad); }
+.project-info-dot.is-warn { background: var(--color-warn); }
+.project-info-chev { flex: none; display: inline-flex; color: var(--color-dim); transition: transform 140ms ease, color 120ms ease; }
+.project-info-trigger:hover .project-info-chev,
+.project-info-trigger[aria-expanded="true"] .project-info-chev { color: var(--color-muted); }
+.project-info-chev.is-open { transform: rotate(180deg); }
+
+.project-info-menu { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  width: max-content; min-width: 266px; max-width: min(320px, calc(100vw - 32px)); padding: 6px; border-radius: 10px;
+  background: var(--color-panel); border: 1px solid var(--color-line);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 55%); font-size: 13px; text-align: left; z-index: 50; }
+.project-info-menu-head { padding: 6px 8px 5px; }
+.project-info-menu-title { font-size: 13px; font-weight: 600; color: var(--color-fg); line-height: 1.3;
+  letter-spacing: -.01em; overflow-wrap: anywhere; }
+.project-info-menu-sep { margin: 4px 2px; border-top: 1px solid var(--color-line); }
+.project-info-kv { margin: 0; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.project-info-kv-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 12px; line-height: 1.35; }
+.project-info-kv-row.is-device { align-items: center; }
+.project-info-kv-row dt { flex: none; color: var(--color-dim); }
+.project-info-kv-row dd { margin: 0; min-width: 0; color: var(--color-fg); text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-info-kv-row dd.project-info-menu-device { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px;
+  overflow: hidden; white-space: nowrap; }
+.project-info-menu-device-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.project-info-menu-device-name .computer-icon { margin-inline-end: 5px; color: var(--color-dim); }
+.project-info-menu-device-sep { flex: none; color: rgb(255 255 255 / 24%); }
+.project-info-menu-device-detail { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--color-dim); }
+.project-info-style { font-family: var(--font-mono); font-size: 11.5px; }
+.project-info-kv-row.is-style-link { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; transition: background-color 100ms ease; }
+.project-info-kv-row.is-style-link:hover,
+.project-info-kv-row.is-style-link:focus-within { background: var(--color-raised); }
+.project-info-kv-row.is-style-link dd { overflow: visible; }
+.project-info-style-btn { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: right; cursor: pointer; }
+.project-info-style-btn:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.project-info-style-btn .project-info-style { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-info-style-btn .sync-status { font-size: inherit; }
+.project-info-providers-btn { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: right; cursor: pointer; font-size: 12px; line-height: 1.35; }
+.project-info-providers-btn:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.project-info-action { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+  border: 0; border-radius: 6px; background: none; color: var(--color-fg); font-size: 13px;
+  text-align: left; cursor: pointer; transition: background-color 100ms ease; }
+.project-info-action svg { flex: none; color: var(--color-muted); }
+.project-info-action:hover, .project-info-action:focus-visible { background: var(--color-raised); }
+.project-info-action:focus-visible { outline: 1px solid var(--color-focus); outline-offset: -1px; }
+
+/* Quiet empty-state card in chat for a fresh alternate version. */
+.simple-version-empty { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 2.5%); color: var(--color-muted); font-size: 12.5px; line-height: 1.5; }
+.simple-version-empty-head { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 5px; font-weight: 500; color: var(--color-fg); }
+.simple-version-empty-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simple-version-empty-meta { flex: none; margin-left: auto; font-size: var(--text-detail); font-weight: 400; color: var(--color-dim); white-space: nowrap; }
+.simple-version-empty p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .project-info-trigger, .project-info-chev, .project-info-action,
+  .version-pill, .version-pill-chev, .version-help-btn, .version-row-actions, .version-shape-card { transition: none; }
+}

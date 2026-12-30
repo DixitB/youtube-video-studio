@@ -1,0 +1,356 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fullRenderContext, Task } from "@scarlet/shared";
+import { buildDb, PRJ } from "../../lib/mock/fixtures";
+import { buildThreads } from "../../lib/threads";
+import { api } from "../../lib/client";
+import { player } from "../../lib/player";
+import { usePlayerStore } from "../../stores/player";
+import { useProjectStore, type ProjectData } from "../../stores/project";
+import { useHostsStore } from "../../stores/hosts";
+import { useUiStore } from "../../stores/ui";
+import { SimpleWorkspace } from "../SimpleWorkspace";
+import { readyProjectState, stubMatchMedia, stubWorkspaceApi } from "./simpleWorkspace.testkit";
+
+/** Tracks HTMLMediaElement play/pause state accurately in happy-dom without network playback. */
+function stubMediaWithState() {
+  const pausedByEl = new WeakMap<HTMLMediaElement, boolean>();
+  Object.defineProperty(HTMLMediaElement.prototype, "readyState", { configurable: true, get: () => 4 });
+  Object.defineProperty(HTMLMediaElement.prototype, "paused", {
+    configurable: true,
+    get(this: HTMLMediaElement) { return pausedByEl.get(this) ?? true; },
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    value: vi.fn(function (this: HTMLMediaElement) {
+      pausedByEl.set(this, false);
+      this.dispatchEvent(new Event("play"));
+      return Promise.resolve();
+    }),
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "pause", {
+    configurable: true,
+    value: vi.fn(function (this: HTMLMediaElement) {
+      pausedByEl.set(this, true);
+      this.dispatchEvent(new Event("pause"));
+    }),
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "load", { configurable: true, value: vi.fn() });
+}
+
+function submitByEnter(container: HTMLElement) {
+  const textarea = container.querySelector<HTMLTextAreaElement>(".composer-box textarea")!;
+  expect(textarea).toBeTruthy();
+  textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+}
+
+describe("sending a revision while paused does not auto-play the video", () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+  const oldUi = useUiStore.getState();
+  const oldProject = useProjectStore.getState();
+  const oldHosts = useHostsStore.getState();
+  const oldPlayer = usePlayerStore.getState();
+
+  beforeEach(() => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    stubMediaWithState();
+    localStorage.clear();
+    useUiStore.setState(oldUi, true);
+    usePlayerStore.setState({ ...oldPlayer, time: 0, duration: 0, playing: false, rate: 1, shuttleRate: 0 }, true);
+    stubMatchMedia();
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      player.pause();
+      root.unmount();
+      player.detach();
+    });
+    container.remove();
+    localStorage.clear();
+    useUiStore.setState(oldUi, true);
+    useProjectStore.setState(oldProject, true);
+    useHostsStore.setState(oldHosts, true);
+    usePlayerStore.setState(oldPlayer, true);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function setupProject() {
+    const db = buildDb();
+    const project = db.projects.find(p => p.id === PRJ)!;
+    const baseTimeline = structuredClone(db.timelines[project.head!]!);
+    const leadClip = baseTimeline.tracks[0]!.clips[0]!;
+    if (leadClip.kind === "media") leadClip.sourceOut = leadClip.sourceIn + 180;
+    const baseApproved = db.changes.find(c => c.state === "approved") ?? db.changes[0]!;
+    const change = {
+      ...baseApproved, id: "chg_rev_play", state: "approved" as const, taskId: "task_rev_play", appliedVersion: project.head!,
+      appliedReview: undefined, approvedSpots: undefined, cutChoices: undefined, noteIds: [], createdAt: "2026-11-24T10:00:00.000Z",
+      description: "Added titles and cuts.", ops: [],
+    };
+    const task = Task.parse({
+      id: "task_rev_play", projectId: PRJ, kind: "edit", agent: "claude",
+      instruction: "Edit the video", state: "done", createdBy: { type: "human", name: "Editor" },
+      changeIds: [change.id], createdAt: "2026-11-24T10:00:00.000Z",
+    });
+    const thread = buildThreads({ changes: [change], tasks: [task], notes: [] })[0]!;
+    const data: ProjectData = {
+      id: PRJ, project, timeline: baseTimeline, media: project.media, changes: [change], notes: [], renders: db.renders,
+      tasks: [task], taskEvents: {}, versions: db.versions[PRJ]!,
+      fullRenderKeys: { context: fullRenderContext(project), preview: db.renders.find(r => r.kind === "full")!.key, delivery: "current-delivery" },
+    };
+    useHostsStore.setState({ hosts: db.hosts });
+    useProjectStore.setState(readyProjectState(data));
+    stubWorkspaceApi(db);
+    vi.spyOn(api, "timeline").mockImplementation(async (_, version = "head") => ({
+      timeline: { ...structuredClone(baseTimeline), version },
+    }));
+    let seq = 0;
+    const createTask = vi.spyOn(api, "createTask").mockImplementation(async (projectId, body) => ({
+      task: Task.parse({
+        id: `task_rev_${++seq}`, projectId, kind: "edit", agent: "claude", instruction: body.instruction, state: "queued",
+        createdBy: { type: "human", name: "Editor" }, changeIds: [], createdAt: `2026-11-24T10:0${seq}:00.000Z`, context: body.context,
+      }),
+    }));
+    return { db, project, baseTimeline, change, task, thread, data, createTask };
+  }
+
+  it("closes the card and stays paused at the current spot in the three-column layout when hitting Enter on a revision while paused", async () => {
+    const { project, change, thread, createTask } = setupProject();
+    vi.spyOn(api, "threadEdits").mockImplementation(async (_projectId, threadId) => ({
+      version: project.head!,
+      edits: threadId === thread.id ? [
+        { changeId: change.id, spot: 0, label: "Opening title", range: { start: 20, end: 24 }, kind: "graphic", previous: [], check: "Check timing" },
+        { changeId: change.id, spot: 1, label: "Closing title", range: { start: 80, end: 84 }, kind: "graphic", previous: [], check: "Check contrast" },
+      ] : [],
+    }));
+
+    const playSpy = vi.spyOn(player, "play");
+    await act(async () => root.render(<MemoryRouter><SimpleWorkspace /></MemoryRouter>));
+    await act(async () => {});
+
+    // Open the first flagged edit; clicking it plays as usual.
+    const firstRow = [...container.querySelectorAll<HTMLButtonElement>(".review-rail button")]
+      .find(b => b.textContent?.includes("Opening title"))!;
+    expect(firstRow).toBeTruthy();
+    await act(async () => firstRow.click());
+    await act(async () => {});
+    expect(container.querySelector(".composer-aim-row")?.textContent).toContain("Opening title");
+
+    // Pause the video, type a revision, and hit Enter.
+    await act(async () => { player.pause(); });
+    const pausedAt = usePlayerStore.getState().time;
+    playSpy.mockClear();
+    expect(player.isPlaying()).toBe(false);
+
+    await act(async () => { useUiStore.getState().setAgentDraft("Make it bigger"); });
+    await act(async () => {});
+    await act(async () => { submitByEnter(container); });
+    await act(async () => {});
+    await act(async () => {});
+
+    expect(createTask).toHaveBeenCalledTimes(1);
+    // Three-column layout stays put instead of jumping to "Closing title" at 80 s, and stays paused.
+    expect(container.querySelector(".edit-card")).toBeNull();
+    expect(container.querySelector(".composer-aim-row")).toBeNull();
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(player.isPlaying()).toBe(false);
+    expect(Math.abs(usePlayerStore.getState().time - pausedAt)).toBeLessThanOrEqual(1);
+  });
+
+  it("closes the card and stays paused when revising an applied cut while paused in the three-column layout", async () => {
+    const { project, change, thread, createTask } = setupProject();
+    vi.spyOn(api, "threadEdits").mockImplementation(async (_projectId, threadId) => ({
+      version: project.head!,
+      edits: threadId === thread.id ? [
+        { changeId: change.id, spot: 0, label: "First pause", range: { start: 20, end: 20 }, at: 20, kind: "cut", previous: [], check: "Tight cut",
+          beforeCut: { version: "v_before_1", removed: { start: 20, end: 23 } } },
+        { changeId: change.id, spot: 1, label: "Second pause", range: { start: 90, end: 90 }, at: 90, kind: "cut", previous: [], check: "Tight cut",
+          beforeCut: { version: "v_before_2", removed: { start: 90, end: 93 } } },
+      ] : [],
+    }));
+
+    const playSpy = vi.spyOn(player, "play");
+    const auditionSpy = vi.spyOn(player, "audition");
+    await act(async () => root.render(<MemoryRouter><SimpleWorkspace /></MemoryRouter>));
+    await act(async () => {});
+
+    const firstRow = [...container.querySelectorAll<HTMLButtonElement>(".review-rail button")]
+      .find(b => b.textContent?.includes("First pause"))!;
+    await act(async () => firstRow.click());
+    await act(async () => {});
+    await act(async () => {});
+
+    await act(async () => { player.pause(); });
+    playSpy.mockClear();
+    auditionSpy.mockClear();
+
+    await act(async () => { useUiStore.getState().setAgentDraft("Leave half a second"); });
+    await act(async () => {});
+    await act(async () => { submitByEnter(container); });
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => {});
+
+    expect(createTask).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".edit-card")).toBeNull();
+    expect(container.querySelector(".composer-aim-row")).toBeNull();
+    expect(auditionSpy).not.toHaveBeenCalled();
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(player.isPlaying()).toBe(false);
+  });
+
+  it("closes the card and stays paused when revising a call in a dialogue pass while paused in the three-column layout", async () => {
+    const { db, project, baseTimeline } = setupProject();
+    const passChange = {
+      ...db.changes.find(c => c.state === "ready")!,
+      id: "chg_pass_pause",
+      intent: "suggestion" as const,
+      state: "ready" as const,
+      taskId: "task_pass_pause",
+      fromVersion: project.head!,
+      toVersion: "ver_pass_proposed",
+      appliedVersion: undefined,
+      cutChoices: undefined,
+      cutAssessments: [
+        { index: 0, verdict: "ask" as const, start: 18, end: 22, summary: "Cut the false start", reason: "Cut the false start", askOrder: 1 },
+        { index: 1, verdict: "ask" as const, start: 70, end: 74, summary: "Cut the aside", reason: "Cut the aside", askOrder: 2 },
+      ],
+      cutReasons: [
+        { start: 18, end: 22, reason: "Cut the false start" },
+        { start: 70, end: 74, reason: "Cut the aside" },
+      ],
+    };
+    const passTask = Task.parse({
+      id: "task_pass_pause", projectId: PRJ, kind: "edit", agent: "claude",
+      instruction: "Clean up dialogue", state: "done", createdBy: { type: "human", name: "Editor" },
+      changeIds: [passChange.id], createdAt: "2026-11-24T10:00:00.000Z",
+    });
+    const data: ProjectData = {
+      id: PRJ, project, timeline: baseTimeline, media: project.media, changes: [passChange], notes: [], renders: db.renders,
+      tasks: [passTask], taskEvents: {}, versions: db.versions[PRJ]!,
+      fullRenderKeys: { context: fullRenderContext(project), preview: db.renders.find(r => r.kind === "full")!.key, delivery: "current-delivery" },
+    };
+    useProjectStore.setState({ current: data });
+    vi.spyOn(api, "threadEdits").mockResolvedValue({ version: project.head!, edits: [] });
+    vi.spyOn(api, "cutReview").mockResolvedValue({
+      review: {
+        original: baseTimeline,
+        proposed: { ...structuredClone(baseTimeline), version: "ver_pass_proposed" },
+        cuts: [{ removed: { start: 18, end: 22 } }, { removed: { start: 70, end: 74 } }],
+      } as never,
+    });
+    const reviseSpy = vi.spyOn(api, "reviseChange").mockImplementation(async (changeId, body) => ({
+      change: { ...passChange, id: changeId, state: "revising" as const },
+      note: { id: "note_rev_call", projectId: PRJ, version: project.head!, time: 18, clipIds: [], text: body.text, author: { type: "human", name: "Editor" }, state: "open" as const },
+      task: Task.parse({
+        id: "task_rev_call", projectId: PRJ, kind: "revise", agent: "claude", instruction: body.text, state: "running",
+        createdBy: { type: "human", name: "Editor" }, changeIds: [], createdAt: "2026-11-24T10:05:00.000Z",
+        context: { changeId, cutIndex: 0, time: 18, end: 22 },
+      }),
+    }));
+
+    const playSpy = vi.spyOn(player, "play");
+    const auditionSpy = vi.spyOn(player, "audition");
+    await act(async () => root.render(<MemoryRouter><SimpleWorkspace /></MemoryRouter>));
+    await act(async () => {});
+    await act(async () => {});
+
+    const firstCall = [...container.querySelectorAll<HTMLButtonElement>(".review-rail button")]
+      .find(b => b.textContent?.includes("Cut the false start"))!;
+    expect(firstCall).toBeTruthy();
+    await act(async () => firstCall.click());
+    await act(async () => {});
+    await act(async () => {});
+
+    await act(async () => { player.pause(); });
+    playSpy.mockClear();
+    auditionSpy.mockClear();
+
+    await act(async () => { useUiStore.getState().setAgentDraft("Keep the first word"); });
+    await act(async () => {});
+    await act(async () => { submitByEnter(container); });
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => {});
+
+    expect(reviseSpy).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".edit-card")).toBeNull();
+    expect(container.querySelector(".composer-aim-row")).toBeNull();
+    expect(auditionSpy).not.toHaveBeenCalled();
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(player.isPlaying()).toBe(false);
+  });
+
+  it("keeps the video paused and stays put across threads when revising an edit in the three-column layout", async () => {
+    const { db, project, baseTimeline, createTask } = setupProject();
+    const baseApproved = db.changes.find(c => c.state === "approved") ?? db.changes[0]!;
+    const chgA = {
+      ...baseApproved, id: "chg_thread_a", state: "approved" as const, taskId: "task_thread_a", appliedVersion: project.head!,
+      appliedReview: undefined, approvedSpots: undefined, cutChoices: undefined, noteIds: [], createdAt: "2026-11-24T10:00:00.000Z",
+      description: "Added title A.", ops: [],
+    };
+    const chgB = {
+      ...baseApproved, id: "chg_thread_b", state: "approved" as const, taskId: "task_thread_b", appliedVersion: project.head!,
+      appliedReview: undefined, approvedSpots: undefined, cutChoices: undefined, noteIds: [], createdAt: "2026-11-24T10:01:00.000Z",
+      description: "Added title B.", ops: [],
+    };
+    const taskA = Task.parse({
+      id: "task_thread_a", projectId: PRJ, kind: "edit", agent: "claude",
+      instruction: "Add title A", state: "done", createdBy: { type: "human", name: "Editor" },
+      changeIds: [chgA.id], createdAt: "2026-11-24T10:00:00.000Z",
+    });
+    const taskB = Task.parse({
+      id: "task_thread_b", projectId: PRJ, kind: "edit", agent: "claude",
+      instruction: "Add title B", state: "done", createdBy: { type: "human", name: "Editor" },
+      changeIds: [chgB.id], createdAt: "2026-11-24T10:01:00.000Z",
+    });
+    const threads = buildThreads({ changes: [chgA, chgB], tasks: [taskA, taskB], notes: [] });
+    const threadA = threads.find(t => t.changes.some(c => c.id === chgA.id))!;
+    const threadB = threads.find(t => t.changes.some(c => c.id === chgB.id))!;
+    const data: ProjectData = {
+      id: PRJ, project, timeline: baseTimeline, media: project.media, changes: [chgA, chgB], notes: [], renders: db.renders,
+      tasks: [taskA, taskB], taskEvents: {}, versions: db.versions[PRJ]!,
+      fullRenderKeys: { context: fullRenderContext(project), preview: db.renders.find(r => r.kind === "full")!.key, delivery: "current-delivery" },
+    };
+    useProjectStore.setState({ current: data });
+
+    const editsB = [{ changeId: chgB.id, spot: 0, label: "Title B", range: { start: 95, end: 99 }, kind: "graphic" as const, previous: [], check: "Check B" }];
+    vi.spyOn(api, "threadEdits").mockImplementation(async (_projectId, threadId) => {
+      if (threadId === threadA.id) {
+        return { version: project.head!, edits: [{ changeId: chgA.id, spot: 0, label: "Title A", range: { start: 15, end: 19 }, kind: "graphic", previous: [], check: "Check A" }] };
+      }
+      return { version: project.head!, edits: threadId === threadB.id ? editsB : [] };
+    });
+
+    const playSpy = vi.spyOn(player, "play");
+    await act(async () => root.render(<MemoryRouter><SimpleWorkspace /></MemoryRouter>));
+    await act(async () => {});
+
+    const rowA = [...container.querySelectorAll<HTMLButtonElement>(".review-rail button")]
+      .find(b => b.textContent?.includes("Title A"))!;
+    await act(async () => rowA.click());
+    await act(async () => {});
+    await act(async () => { player.pause(); });
+    playSpy.mockClear();
+
+    await act(async () => { useUiStore.getState().setAgentDraft("Revise A"); });
+    await act(async () => {});
+    await act(async () => { submitByEnter(container); });
+    await act(async () => {});
+    await act(async () => {});
+
+    expect(createTask).toHaveBeenCalledTimes(1);
+    expect(container.querySelector(".edit-card")).toBeNull();
+    expect(container.querySelector(".composer-aim-row")).toBeNull();
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(player.isPlaying()).toBe(false);
+  });
+});

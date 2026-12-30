@@ -1,0 +1,1141 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createProject, timelineFromKeepRanges, type Project } from "@scarlet/timeline";
+import { StyleGuideRecord } from "@scarlet/shared";
+import { createApp, type ScarletApp } from "../app.js";
+import { accessToken, localUser } from "../auth.js";
+import { storeVersion } from "./timeline.js";
+import { createStyleGuide } from "./styleGuides.js";
+import { cancelTask, createTask } from "./tasks.js";
+import {
+  adoptLinkedFiles, assetPath, checkAttachments, findAttachment, graphicMedia, graphicSource, MAX_ATTACHMENT_BYTES, pageOwnSize, readDocument, readFileDocument,
+  renderProjectGraphic, saveAttachment, saveStyleGuide, settledBox, startGraphicRenderJob, stillMoments, styleGuidePath, swapInFolder, waitGraphicRenderJob,
+} from "./graphics.js";
+import * as machine from "./machine.js";
+import { FRAME_MEMORY_WAIT_MS, pictureLane } from "./pictureWork.js";
+
+// Chrome, FFmpeg and PDFium draw, measure and read pages: the test says what they give back.
+const drawing = vi.hoisted(() => ({
+  renderGraphic: vi.fn(), graphicCoverage: vi.fn(), graphicOver: vi.fn(), renderTimelineFrame: vi.fn(), renderPdfDocument: vi.fn(),
+}));
+vi.mock("@scarlet/render", async real => ({ ...await real<typeof import("@scarlet/render")>(), ...drawing }));
+
+let directory: string;
+let workspace: ScarletApp;
+let project: Project;
+let logs: string[];
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), "scarlet-graphics-edge-test-"));
+  logs = [];
+  // Drawing is mocked, but a browser must still be found: a stand-in file, so no installed Chrome is needed.
+  const chrome = join(directory, "chrome");
+  writeFileSync(chrome, "");
+  workspace = createApp({ dataDir: join(directory, "data"), skillsSeedDir: join(directory, "empty-seed"), env: { SCARLET_CHROME: chrome }, log: line => { logs.push(line); } });
+  project = workspace.ctx.repos.projects.insert(createProject("Graphics"));
+  workspace.ctx.paths.ensureProject(project.id);
+  for (const mock of Object.values(drawing)) mock.mockReset();
+});
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await workspace.ctx.close();
+  rmSync(directory, { recursive: true, force: true });
+});
+
+async function* chunks(...parts: Array<string | Uint8Array>) {
+  for (const part of parts) yield typeof part === "string" ? new TextEncoder().encode(part) : part;
+}
+/** An attachment folder as the editor's drop leaves it. */
+function attach(id: string, files: Record<string, string | Buffer>) {
+  const folder = join(workspace.ctx.paths.attachments(project.id), id);
+  mkdirSync(folder, { recursive: true });
+  for (const [name, data] of Object.entries(files)) writeFileSync(join(folder, name), data);
+  return folder;
+}
+const graphicsFolder = () => existsSync(workspace.ctx.paths.graphics(project.id)) ? readdirSync(workspace.ctx.paths.graphics(project.id)) : [];
+
+describe("where a graphic sits at rest", () => {
+  const at = (time: number, [left, top, right, bottom]: number[], opaqueShare = (right! - left!) * (bottom! - top!)) => {
+    const b = { left: left!, top: top!, right: right!, bottom: bottom! };
+    return { time, box: b, opaqueBox: b, opaqueShare };
+  };
+
+  it("measures each still stretch no check fell in, the longest first and the passing ones not at all", () => {
+    const holds = [{ start: 0, end: 0.2 }, { start: 1, end: 4 }, { start: 4, end: 9 }, { start: 10, end: 11 }];
+    expect(stillMoments(holds, [2, 9.5])).toEqual([6.5, 10.5]);
+    expect(stillMoments(holds, [2, 6, 10.2])).toEqual([]);
+    expect(stillMoments(undefined, [2])).toEqual([]);
+    expect(stillMoments(Array.from({ length: 12 }, (_, i) => ({ start: i * 2, end: i * 2 + 1 })), [])).toHaveLength(8);
+  });
+
+  it("covers all it fills while still, and nothing it only passes over", () => {
+    const holds = [{ start: 1, end: 4 }, { start: 4, end: 9 }];
+    const samples = [at(0.5, [0.5, 0.7, 0.9, 1]), at(2, [0.5, 0.2, 0.9, 0.7]), at(6, [0.5, 0.1, 0.9, 0.8]), at(9, [0.5, 0, 0.9, 0.3])];
+    expect(settledBox(samples, holds)).toEqual([0.5, 0.1, 0.9, 0.8]);
+    // A shade or an empty start says nothing of where the solid part sits.
+    expect(settledBox([...samples, { time: 3, box: { left: 0, top: 0, right: 1, bottom: 1 }, opaqueShare: 0 }, { time: 3.5, box: null }], holds)).toEqual([0.5, 0.1, 0.9, 0.8]);
+    // A larger state it moves through all the while counts too: a slow push on a page is never still.
+    expect(settledBox([...samples, at(12, [0.4, 0.05, 0.95, 0.95])], holds)).toEqual([0.4, 0.05, 0.95, 0.95]);
+    expect(settledBox(samples)).toEqual([0.5, 0.1, 0.9, 0.8]);
+    expect(settledBox([{ time: 1, box: null }], holds)).toBeUndefined();
+  });
+});
+
+describe("attachments", () => {
+  it("keeps a dropped file under its own name, counting its size and keeping a type that says something", async () => {
+    const saved = await saveAttachment(workspace.ctx, project.id, "../Brand guide.pdf", chunks("%PDF", "-1.7"), "application/pdf");
+    expect(saved).toMatchObject({ name: "Brand guide.pdf", size: 8, mime: "application/pdf" });
+    expect(saved.id).toMatch(/^att_/);
+    expect(await findAttachment(workspace.ctx, project.id, saved.id)).toEqual({
+      attachment: { id: saved.id, name: "Brand guide.pdf", size: 8, mime: "application/pdf" },
+      path: join(workspace.ctx.paths.attachments(project.id), saved.id, "Brand guide.pdf"),
+    });
+    const plain = await saveAttachment(workspace.ctx, project.id, "notes.bin", chunks("x"), "application/octet-stream");
+    expect(plain.mime).toBeUndefined();
+    const long = await saveAttachment(workspace.ctx, project.id, "a.txt", chunks("x"), `text/plain; ${"x".repeat(300)}`);
+    expect(long.mime).toHaveLength(200);
+    expect((await saveAttachment(workspace.ctx, project.id, "a.txt", chunks())).mime).toBeUndefined();
+  });
+
+  it("refuses a file over the limit and leaves nothing of it behind", async () => {
+    // A chunk that says it is over the limit is refused before anything is written.
+    const huge = { byteLength: MAX_ATTACHMENT_BYTES + 1 } as Uint8Array;
+    await expect(saveAttachment(workspace.ctx, project.id, "footage.mov", chunks("ok", huge))).rejects.toMatchObject({ status: 413, code: "attachment_too_large" });
+    expect(readdirSync(workspace.ctx.paths.attachments(project.id))).toEqual([]);
+  });
+
+  it("finds no attachment by an unsafe id, an empty or hidden-only folder, or one whose entry is a folder", async () => {
+    attach("att_hidden", { ".DS_Store": "x" });
+    mkdirSync(join(attach("att_dir", {}), "inner"));
+    attach("att_empty", {});
+    for (const id of ["../att_hidden", "att hidden", "att_hidden", "att_dir", "att_empty", "att_none"]) {
+      expect(await findAttachment(workspace.ctx, project.id, id)).toBeNull();
+    }
+    // A file with no known type has none.
+    attach("att_raw", { "data.xyz": "1" });
+    expect((await findAttachment(workspace.ctx, project.id, "att_raw"))!.attachment).toEqual({ id: "att_raw", name: "data.xyz", size: 1 });
+  });
+
+  it("checks a request's attachments are this project's, and names those that aren't", async () => {
+    attach("att_logo", { "logo.png": "png" });
+    expect(await checkAttachments(workspace.ctx, project.id, undefined)).toBeUndefined();
+    expect(await checkAttachments(workspace.ctx, project.id, [])).toBeUndefined();
+    // The type the request gave wins over the one from the name.
+    expect(await checkAttachments(workspace.ctx, project.id, [{ id: "att_logo", name: "renamed.png", size: 0, mime: "image/x-custom" }]))
+      .toEqual([{ id: "att_logo", name: "logo.png", size: 3, mime: "image/x-custom" }]);
+    expect(await checkAttachments(workspace.ctx, project.id, [{ id: "att_logo", name: "logo.png", size: 0 }])).toEqual([{ id: "att_logo", name: "logo.png", size: 3, mime: "image/png" }]);
+    await expect(checkAttachments(workspace.ctx, project.id, [{ id: "att_gone", name: "gone.pdf", size: 1 }]))
+      .rejects.toMatchObject({ status: 400, code: "unknown_attachment", message: "“gone.pdf” isn't a file attached in this project. Attach it again." });
+    await expect(checkAttachments(workspace.ctx, project.id, [{ id: "att_a", name: "a.pdf", size: 1 }, { id: "att_logo", name: "logo.png", size: 1 }, { id: "att_b", name: "b.pdf", size: 1 }]))
+      .rejects.toMatchObject({ message: "“a.pdf”, “b.pdf” aren't files attached in this project. Attach them again." });
+  });
+});
+
+describe("the style guide", () => {
+  it("refuses a guide from an attachment that isn't there, and keeps one of words alone with no file", async () => {
+    await expect(saveStyleGuide(workspace.ctx, project.id, { name: "House", attachmentId: "att_none" }, null)).rejects.toMatchObject({ status: 400, code: "unknown_attachment" });
+    const guide = await saveStyleGuide(workspace.ctx, project.id, { name: "House", text: "Use bold sans titles." }, null);
+    expect(guide).toMatchObject({ name: "House", text: "Use bold sans titles." });
+    expect(guide.file).toBeUndefined();
+    // Blank words are none.
+    expect((await saveStyleGuide(workspace.ctx, project.id, { name: "Bare", text: "   " }, null)).text).toBeUndefined();
+  });
+
+  it("finds a guide's file only inside the project", () => {
+    const { ctx } = workspace;
+    expect(styleGuidePath(ctx, project.id, undefined)).toBeUndefined();
+    expect(styleGuidePath(ctx, project.id, { name: "Words", savedAt: "2026-01-01T00:00:00.000Z" })).toBeUndefined();
+    expect(styleGuidePath(ctx, project.id, { name: "Out", file: "../../etc/passwd", savedAt: "2026-01-01T00:00:00.000Z" })).toBeUndefined();
+    expect(styleGuidePath(ctx, project.id, { name: "In", file: "style-guide/guide.pdf", savedAt: "2026-01-01T00:00:00.000Z" }))
+      .toBe(join(ctx.paths.project(project.id), "style-guide", "guide.pdf"));
+  });
+
+  it("refuses to swap a folder in where its parent isn't a folder", async () => {
+    writeFileSync(join(directory, "plain"), "file");
+    mkdirSync(join(directory, "staging"));
+    await expect(swapInFolder(join(directory, "staging"), join(directory, "plain", "guide"))).rejects.toMatchObject({ code: expect.stringMatching(process.platform === "win32" ? /^(EINVAL|ENOENT)$/ : /^ENOTDIR$/) });
+    expect(existsSync(join(directory, "staging"))).toBe(true);
+  });
+
+  it("reads the guide's words when it has no file, its file when it has one, and says when there is none", async () => {
+    const { ctx } = workspace;
+    await expect(readDocument(ctx, project.id, { styleGuide: true })).rejects.toMatchObject({ status: 404 });
+    await saveStyleGuide(ctx, project.id, { name: "House", text: "Titles in white." }, null);
+    expect(await readDocument(ctx, project.id, { styleGuide: true })).toEqual({ name: "House", path: "", size: 16, mime: "text/plain", text: "Titles in white." });
+    await saveStyleGuide(ctx, project.id, { name: "Empty" }, null);
+    expect(await readDocument(ctx, project.id, { styleGuide: true })).toEqual({ name: "Empty", path: "", size: 0, mime: "text/plain", text: "" });
+    attach("att_guide", { "guide.md": "# Brand" });
+    await saveStyleGuide(ctx, project.id, { name: "Brand", attachmentId: "att_guide" }, null);
+    expect(await readDocument(ctx, project.id, { styleGuide: true })).toMatchObject({ name: "guide.md", mime: "text/markdown", text: "# Brand" });
+  });
+});
+
+describe("reading a document", () => {
+  it("reads text as text, a small picture as itself, and something else as where it is", async () => {
+    const folder = attach("att_docs", {});
+    writeFileSync(join(folder, "notes.json"), '{"a":1}');
+    const read = (name: string) => readFileDocument(workspace.ctx, join(folder, name), name);
+    expect(await read("notes.json")).toEqual({ name: "notes.json", path: join(folder, "notes.json"), size: 7, mime: "application/json", text: '{"a":1}' });
+    writeFileSync(join(folder, "logo.png"), Buffer.from([1, 2, 3]));
+    expect((await read("logo.png")).image).toEqual({ mime: "image/png", data: "AQID" });
+    writeFileSync(join(folder, "font.woff2"), "font");
+    expect(await read("font.woff2")).toEqual({ name: "font.woff2", path: join(folder, "font.woff2"), size: 4, mime: "font/woff2" });
+    writeFileSync(join(folder, "model.bin"), "?");
+    expect(await read("model.bin")).toEqual({ name: "model.bin", path: join(folder, "model.bin"), size: 1 });
+  });
+
+  it("shrinks a large picture to a JPEG before handing it over", async () => {
+    const folder = attach("att_big", { "poster.webp": Buffer.alloc(4 * 1024 * 1024 + 1) });
+    const extract = vi.spyOn(workspace.ctx.render, "extractFrame").mockResolvedValue(Buffer.from("jpeg"));
+    const read = await readFileDocument(workspace.ctx, join(folder, "poster.webp"), "poster.webp");
+    expect(read.image).toEqual({ mime: "image/jpeg", data: Buffer.from("jpeg").toString("base64") });
+    expect(extract).toHaveBeenCalledWith(join(folder, "poster.webp"), 0, expect.objectContaining({ width: 1600 }));
+  });
+
+  it("draws a PDF's first six pages, or the whole-numbered pages asked for, up to eight", async () => {
+    attach("att_pdf", { "deck.pdf": "%PDF" });
+    drawing.renderPdfDocument.mockImplementation(async (_file: string, pages: number[]) => ({ pageCount: 12, pages: pages.map(page => ({ page, jpeg: Buffer.from(`p${page}`) })) }));
+    const whole = await readDocument(workspace.ctx, project.id, { attachmentId: "att_pdf" });
+    expect(whole).toMatchObject({ name: "deck.pdf", mime: "application/pdf", pageCount: 12 });
+    expect(whole.pages!.map(p => p.page)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(whole.pages![0]!.jpeg).toBe(Buffer.from("p1").toString("base64"));
+    await readDocument(workspace.ctx, project.id, { attachmentId: "att_pdf", pages: [0, 2, 2.5, -1, 3, 4, 5, 6, 7, 8, 9, 10, 11] });
+    expect(drawing.renderPdfDocument.mock.calls[1]![1]).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+    await readDocument(workspace.ctx, project.id, { attachmentId: "att_pdf", pages: [] });
+    expect(drawing.renderPdfDocument.mock.calls[2]![1]).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("says an attachment isn't there when none is named or it is gone", async () => {
+    await expect(readDocument(workspace.ctx, project.id, {})).rejects.toMatchObject({ status: 404 });
+    await expect(readDocument(workspace.ctx, project.id, { attachmentId: "att_gone" })).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("a graphic's page and files", () => {
+  it("keeps every linked path inside the graphic's folder, and the page as the page", () => {
+    expect(assetPath("img\\logo.png")).toBe("img/logo.png");
+    expect(assetPath("./fonts//Brand.woff2")).toBe("fonts/Brand.woff2");
+    for (const bad of ["", "/", "/etc/passwd", "../secret.png", "img/../../x", ".env", "img/.hidden", "C:/logo.png", "a\u0001b.png"]) {
+      expect(() => assetPath(bad), bad).toThrow(expect.objectContaining({ status: 400, code: "bad_asset" }));
+    }
+    expect(() => assetPath("./index.html")).toThrow("index.html is the page itself.");
+  });
+
+  it("brings each linked file in once, leaves links outside the library and folders alone, and reads a bad file URL as no file", async () => {
+    const root = workspace.ctx.paths.project(project.id);
+    const files = attach("att_page", { "logo.png": "logo" });
+    mkdirSync(join(files, "folder.png"));
+    const folder = join(directory, "page");
+    mkdirSync(folder);
+    const outside = join(directory, "outside.png");
+    writeFileSync(outside, "outside");
+    const logo = join(files, "logo.png");
+    const html = [
+      `<img src="${logo}">`, `<img src=${logo}>`, `<img src="${join(files, "folder.png")}">`, `<img src="${outside}">`,
+      `<img src="file://elsewhere/share/logo.png">`, `<img src="//cdn.example.com/logo.png">`, `<img src="">`,
+    ].join("\n");
+    const out = await adoptLinkedFiles(html, folder, [root]);
+    expect(readdirSync(join(folder, "linked"))).toHaveLength(1);
+    const lines = out.split("\n");
+    expect(lines[0]).toMatch(/^<img src="linked\/[0-9a-f]{8}-logo\.png">$/);
+    expect(lines[1]).toMatch(/^<img src=linked\/[0-9a-f]{8}-logo\.png>$/);
+    expect(lines.slice(2)).toEqual(html.split("\n").slice(2));
+  });
+
+  it("names a drawn graphic's page, and refuses media of another project, not drawn by Scarlet, or with a page outside it", () => {
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "gfx", name: "Title.mov", path: "title.mov", kind: "graphic", duration: 4, graphic: { source: "graphics/gfx_1/index.html" } }, "ready");
+    ctx.repos.projects.putMedia(project.id, { id: "clip", name: "Clip.mov", path: "clip.mov", kind: "video" }, "ready");
+    ctx.repos.projects.putMedia(project.id, { id: "escaped", name: "Escaped.mov", path: "e.mov", kind: "graphic", graphic: { source: "../../outside/index.html" } }, "ready");
+    expect(graphicMedia(ctx, project.id, "gfx").page).toBe(join(ctx.paths.project(project.id), "graphics", "gfx_1", "index.html"));
+    expect(() => graphicMedia(ctx, project.id, "nothing")).toThrow(expect.objectContaining({ status: 404 }));
+    expect(() => graphicMedia(ctx, "prj_other", "gfx")).toThrow(expect.objectContaining({ status: 404 }));
+    expect(() => graphicMedia(ctx, project.id, "clip")).toThrow(expect.objectContaining({ status: 400, code: "not_a_drawn_graphic" }));
+    expect(() => graphicMedia(ctx, project.id, "escaped")).toThrow(expect.objectContaining({ status: 404 }));
+  });
+
+  it("reads a graphic's page and lists its files, nested ones too and hidden ones not", async () => {
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "gfx", name: "Title.mov", path: "title.mov", kind: "graphic", duration: 4, width: 1920, height: 1080, fps: 30,
+      graphic: { source: "graphics/gfx_1/index.html" } }, "ready");
+    await expect(graphicSource(ctx, project.id, "gfx")).rejects.toMatchObject({ status: 404 });
+    const folder = join(ctx.paths.graphics(project.id), "gfx_1");
+    mkdirSync(join(folder, "fonts"), { recursive: true });
+    writeFileSync(join(folder, "index.html"), "<h1>Hi</h1>");
+    writeFileSync(join(folder, "logo.png"), "png");
+    writeFileSync(join(folder, ".DS_Store"), "x");
+    writeFileSync(join(folder, "fonts", "Brand.woff2"), "font");
+    const source = await graphicSource(ctx, project.id, "gfx");
+    expect(source).toMatchObject({ mediaId: "gfx", name: "Title.mov", html: "<h1>Hi</h1>", source: join(folder, "index.html"), duration: 4, width: 1920, height: 1080, fps: 30 });
+    expect(source.files.sort()).toEqual(["fonts/Brand.woff2", "logo.png"]);
+
+    // A still is a picture, which lasts no time: how long it was drawn for is kept with its page.
+    ctx.repos.projects.putMedia(project.id, { id: "still", name: "Title.png", path: "title.png", kind: "graphic", duration: 0,
+      graphic: { source: "graphics/gfx_1/index.html", duration: 5 } }, "ready");
+    expect((await graphicSource(ctx, project.id, "still")).duration).toBe(5);
+  });
+});
+
+describe("drawing a graphic", () => {
+  const signal = () => new AbortController().signal;
+  const draw = (input: Partial<Parameters<typeof renderProjectGraphic>[2]>, over: Partial<Project> = {}, stop = signal()) =>
+    renderProjectGraphic(workspace.ctx, { ...workspace.ctx.repos.projects.get(project.id)!, ...over }, { options: {}, html: "<h1>Title</h1>", assets: new Map(), ...input }, null, () => {}, stop);
+  /** Chrome draws the page, but a font it asks for isn't there, so the graphic is checked and not added. */
+  function missingFont() {
+    drawing.renderGraphic.mockImplementation(async (opts: { htmlFile: string }) => ({ output: "", frames: 1, missingFonts: [{ family: "Brand Sans", sample: "Title" }], installedFonts: ["Helvetica"],
+      problems: [], elapsedMs: 12, page: readFileSync(opts.htmlFile, "utf8") }));
+    drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) => times.map(time => ({ time, box: { left: 0.1, top: 0.7, right: 0.6, bottom: 0.9 } })));
+  }
+
+  it("cleans up a failed layout check without writing any project media", async () => {
+    const { ctx } = workspace;
+    let folder: string | undefined;
+    drawing.renderGraphic.mockImplementation(async ({ htmlFile }: { htmlFile: string }) => {
+      folder = dirname(htmlFile);
+      throw new Error("sample failed");
+    });
+    await expect(draw({ previewOnly: true, options: { duration: 1 } })).rejects.toThrow("sample failed");
+    expect(folder).toBeTruthy();
+    expect(existsSync(folder!)).toBe(false);
+    expect(ctx.repos.projects.listMedia(project.id)).toEqual([]);
+  });
+
+  it("asks for the page and how long it lasts before drawing anything", async () => {
+    await expect(draw({ html: undefined, options: { duration: 4 } })).rejects.toMatchObject({ status: 400, code: "missing_page" });
+    await expect(draw({})).rejects.toMatchObject({ status: 400, code: "missing_duration" });
+    expect(drawing.renderGraphic).not.toHaveBeenCalled();
+  });
+
+  it("refuses too many files, files too large together, or a file outside its folder, and keeps no folder", async () => {
+    const many = new Map(Array.from({ length: 65 }, (_, i) => [`f${i}.png`, Buffer.from("x")] as const));
+    await expect(draw({ options: { duration: 2 }, assets: many })).rejects.toMatchObject({ status: 400, code: "too_many_assets" });
+    const big = new Map([["a.png", Buffer.from("a")], ["b.png", { length: 256 * 1024 * 1024 } as Buffer]]);
+    await expect(draw({ options: { duration: 2 }, assets: big })).rejects.toMatchObject({ status: 413, code: "assets_too_large" });
+    await expect(draw({ options: { duration: 2 }, assets: new Map([["../x.png", Buffer.from("x")]]) })).rejects.toMatchObject({ status: 400, code: "bad_asset" });
+    expect(graphicsFolder()).toEqual([]);
+    expect(drawing.renderGraphic).not.toHaveBeenCalled();
+  });
+
+  it("checks a graphic whose font is missing at three moments, at the project's size, and doesn't add it", async () => {
+    missingFont();
+    const result = await draw({ options: { duration: 3 } });
+    expect(result).toEqual({ missingFonts: [{ family: "Brand Sans", sample: "Title" }], installedFonts: ["Helvetica"], problems: [],
+      checks: [0.43, 1.5, 2.57].map(time => ({ time: expect.closeTo(time, 2), box: { left: 0.1, top: 0.7, right: 0.6, bottom: 0.9 } })),
+      width: 1920, height: 1080, fps: 30, duration: 3, renderMs: 12 });
+    expect(drawing.renderGraphic.mock.calls[0]![0]).toMatchObject({ width: 1920, height: 1080, fps: 30, duration: 3 });
+    expect(drawing.graphicOver).not.toHaveBeenCalled();
+    expect(graphicsFolder()).toEqual([]);
+    expect(workspace.ctx.repos.projects.get(project.id)!.media).toEqual([]);
+  });
+
+  it("names a saved design's placeholders nothing filled, which show with their braces, and no others", async () => {
+    missingFont();
+    const design = (name: string, html: string) => {
+      const guide = createStyleGuide(workspace.ctx, localUser(workspace.ctx), { name, graphics: [{ id: "card", name: "Card", kind: "graphic", html, duration: 2, usageRule: "" }] });
+      return async (fields: Record<string, string>) => (await draw({ html: undefined, options: { styleGuideId: guide.id, graphicId: "card", fields } })).problems;
+    };
+    const card = design("plain", "<h1>{{headline}}</h1><p>{{kicker}} · {{ date }}</p>");
+    expect(await card({ headline: "Prices fell" })).toEqual([
+      "The graphic still shows {{kicker}}, {{date}}. Give each placeholder a value in fields, or an empty one to leave it out."]);
+    // An empty one is left out, and the words given can hold braces of their own.
+    expect(await card({ headline: "Type {{name}} in a prompt", kicker: "", date: "May" })).toEqual([]);
+    // What a design keeps for its script isn't on screen, and a script that looks for the braces leaves such words out itself.
+    const quiet = design("hidden", '<h1>{{headline}}</h1><a hidden href="{{image2}}">{{link}}</a><i data-stats="{{stats}}"></i>');
+    expect(await quiet({ headline: "Prices fell" })).toEqual([]);
+    const scripted = design("scripted", '<h1>{{headline}}</h1><p id="k">{{kicker}}</p><script>if (k.textContent.includes("{{")) k.remove();</script>');
+    expect(await scripted({ headline: "Prices fell" })).toEqual([]);
+  });
+
+  it("previews both camera glides around a long hold and reports a late entrance or early end without moving either", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const tl = timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]);
+    const v = storeVersion(ctx, project.id, tl, { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    const checkOps = [{ op: "updateClip", clipId: tl.tracks[0]!.clips[0]!.id, patch: { keyframes: [
+      { time: 5, transform: { scale: 1 } }, { time: 5.8, transform: { scale: 1.4 }, ease: "hold" },
+      { time: 24.2, transform: { scale: 1.4 } }, { time: 25, transform: { scale: 1 } },
+    ] } }];
+    const together = await draw({ options: { checkAt: 5, duration: 20, checkOps } });
+    expect(together.problems).toEqual([]);
+    expect(together.checks.map(c => c.time)).toEqual([0.4, 3, 10, 17, 19.6]);
+
+    const late = await draw({ options: { checkAt: 5.6, duration: 18.6, checkOps, checkTimes: [2, 4] } });
+    expect(late.problems).toEqual([expect.stringContaining("starts at 5.600 s"), expect.stringContaining("ends at 24.200 s")]);
+    expect(late.checks.map(c => c.time)).toEqual([2, 4]);
+    expect(late.duration).toBe(18.6);
+
+    const heldOnly = await draw({ options: { checkAt: 5.8, duration: 18.4, checkOps } });
+    expect(heldOnly.problems).toHaveLength(2);
+    expect(heldOnly.checks).toHaveLength(3);
+  });
+
+  it("checks a portrait graphic on the video canvas and stops at the last frame", async () => {
+    missingFont();
+    drawing.renderGraphic.mockResolvedValue({ output: "", frames: 1, missingFonts: [{ family: "Brand Sans", sample: "T" }], installedFonts: [], problems: ["404 logo.png"], elapsedMs: 3 });
+    drawing.graphicOver.mockResolvedValue(Buffer.from("fitted"));
+    const result = await draw({ options: { duration: 2, fps: 25, width: 1080, height: 1920, checkTimes: [0, 1, 5], pictures: true } });
+    expect(drawing.graphicCoverage.mock.calls[0]![1]).toEqual([0, 1, 1.96]);
+    expect(drawing.graphicCoverage.mock.calls[0]![2]).toEqual({ width: project.settings.width, height: project.settings.height });
+    expect(drawing.graphicOver.mock.calls[0]![3]).toEqual({ width: 960, height: 540 });
+    expect(result).toMatchObject({ problems: ["404 logo.png"], width: 1080, height: 1920, fps: 25 });
+    expect(result).not.toHaveProperty("installedFonts");
+  });
+
+  it("lays each check picture over the edit at the time asked, falling back from the preview pictures to the source", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const v = storeVersion(ctx, project.id, timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]), { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    drawing.renderTimelineFrame.mockImplementation(async (_p: Project, _t: unknown, _r: unknown, _root: string, _s: AbortSignal, _w: number, inputs: { pictureSource?: unknown }) => {
+      if (inputs.pictureSource) throw new Error("no preview yet");
+      return Buffer.from("frame");
+    });
+    drawing.graphicOver.mockResolvedValue(Buffer.from("over"));
+    const keepClear = [[25, 5, 55, 95]];
+    const opaqueBox = { left: 0.15, top: 0.75, right: 0.55, bottom: 0.85 };
+    drawing.graphicCoverage.mockResolvedValueOnce([{ time: 0.5, box: opaqueBox, opaqueBox, coveredPercent: [11] }]);
+    const result = await draw({ options: { duration: 2, checkTimes: [0.5], checkAt: 10, pictures: true, keepClear } });
+    expect(drawing.graphicCoverage.mock.calls[0]![3]).toMatchObject({ keepClear });
+    expect(result).toMatchObject({ keepClear, checks: [{ opaqueBox, coveredPercent: [11], backgroundJpeg: Buffer.from("frame").toString("base64") }] });
+    expect(result).toMatchObject({ checkAt: 10, checkVersion: v.version, checks: [{ time: 0.5, jpeg: Buffer.from("over").toString("base64") }] });
+    expect(drawing.renderTimelineFrame).toHaveBeenCalledTimes(2);
+    expect(drawing.renderTimelineFrame.mock.calls[0]![2]).toEqual({ start: 10.5, end: 10.5 + 1 / 30 });
+    expect(drawing.graphicOver.mock.calls[0]!.slice(1, 4)).toEqual([0.5, Buffer.from("frame"), { width: 960, height: 540 }]);
+
+    // Without preview pictures, the version behind checkAt is still returned so callers can pair narration with it.
+    drawing.renderTimelineFrame.mockClear();
+    drawing.graphicOver.mockClear();
+    const noPictures = await draw({ options: { duration: 2, checkTimes: [0.5], checkAt: 10, pictures: false } });
+    expect(noPictures).toMatchObject({ checkAt: 10, checkVersion: v.version, checks: [{ time: 0.5 }] });
+    expect(drawing.renderTimelineFrame).not.toHaveBeenCalled();
+    expect(drawing.graphicOver).not.toHaveBeenCalled();
+  });
+
+  it("keeps 4K check pictures in request order while drawing at most two edits at once", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const v = storeVersion(ctx, project.id, timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]), { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    let active = 0, peak = 0;
+    drawing.renderTimelineFrame.mockImplementation(async (_project: unknown, _timeline: unknown, range: { start: number }) => {
+      peak = Math.max(peak, ++active);
+      await new Promise(resolve => setTimeout(resolve, range.start === 2 ? 10 : 0));
+      active--;
+      return Buffer.from(String(range.start));
+    });
+    drawing.graphicOver.mockImplementation(async (_movie: string, _t: number, picture: Buffer) => picture);
+    const checkTimes = [2, 0, 3, 1];
+    const result = await draw({ options: { duration: 4, checkTimes, checkAt: 0, pictures: true } },
+      { settings: { ...project.settings, width: 3840, height: 2160 } });
+    expect(peak).toBe(2);
+    expect(result.checks.map(row => row.jpeg)).toEqual(checkTimes.map(t => Buffer.from(String(t)).toString("base64")));
+  });
+
+  it("previews a revision over the camera without stacking it on the graphic it replaces", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    const folder = join(ctx.paths.graphics(project.id), "gfx_old");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "index.html"), "<p>Post</p>");
+    ctx.repos.projects.putMedia(project.id, { id: "gfx", name: "Post", path: "post.mov", kind: "graphic", duration: 5, graphic: { source: "graphics/gfx_old/index.html" } }, "ready");
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "Camera", path: "cam.mov", kind: "video", duration: 20 }, "ready");
+    const tl = timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 20 }]);
+    const card = timelineFromKeepRanges(project.id, "gfx", [{ start: 0, end: 5 }]).tracks[0]!;
+    card.id = "cards";
+    card.clips[0]!.id = "first";
+    card.clips.push({ ...card.clips[0]!, id: "again", timelineIn: 10 });
+    tl.tracks.push(card);
+    const v = storeVersion(ctx, project.id, tl, { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    drawing.renderTimelineFrame.mockResolvedValue(Buffer.from("camera"));
+    drawing.graphicOver.mockResolvedValue(Buffer.from("revised"));
+    await draw({ options: { basedOn: "gfx", checkAt: 0, checkTimes: [1], pictures: true } });
+    const rendered = drawing.renderTimelineFrame.mock.calls[0]![1];
+    expect(rendered.tracks.at(-1).clips[0].enabled).toBe(false);
+    expect(rendered.tracks.at(-1).clips[1].enabled).not.toBe(false);
+    expect(ctx.repos.versions.get(project.id, v.version)!.timeline.tracks.at(-1)!.clips[0]!.enabled).not.toBe(false);
+  });
+
+  it("applies checkOps strictly in memory for preview backgrounds without modifying project head, and fails fast on invalid checkOps", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const tl = timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]);
+    const clipId = tl.tracks[0]!.clips[0]!.id;
+    const v = storeVersion(ctx, project.id, tl, { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+
+    const seenTimelines: Timeline[] = [];
+    drawing.renderTimelineFrame.mockImplementation(async (_p: Project, renderedTl: Timeline) => {
+      seenTimelines.push(renderedTl);
+      return Buffer.from("framed");
+    });
+    drawing.graphicOver.mockResolvedValue(Buffer.from("over-framed"));
+
+    const result = await draw({
+      options: {
+        duration: 2,
+        checkTimes: [0.5],
+        checkAt: 10,
+        checkVersion: v.version,
+        checkOps: [{ op: "updateClip", clipId, patch: { transform: { x: -0.22, y: 0.27, scale: 1.62 } } }],
+        pictures: true,
+      },
+    });
+    expect(result).toMatchObject({ checkAt: 10, checkVersion: v.version, checks: [{ time: 0.5, jpeg: Buffer.from("over-framed").toString("base64") }] });
+    // Preview frame saw the shifted camera transform...
+    expect(seenTimelines[0]!.tracks[0]!.clips[0]).toMatchObject({ transform: { x: -0.22, y: 0.27, scale: 1.62 } });
+    // ...while the saved project head and stored version stayed untouched.
+    expect(ctx.repos.projects.get(project.id)!.head).toBe(v.version);
+    expect((ctx.repos.versions.get(project.id, v.version)!.timeline.tracks[0]!.clips[0] as { transform?: unknown }).transform).toBeUndefined();
+
+    // Invalid checkOps fail fast before launching Chrome / renderGraphic.
+    drawing.renderGraphic.mockClear();
+    await expect(draw({
+      options: {
+        duration: 2,
+        checkAt: 10,
+        checkOps: [{ op: "updateClip", clipId: "missing_clip", patch: { transform: { scale: 1.5 } } }],
+        pictures: true,
+      },
+    })).rejects.toMatchObject({ code: "bad_check_ops" });
+    expect(drawing.renderGraphic).not.toHaveBeenCalled();
+  });
+
+  it("goes on without a check picture it couldn't make, saying why, and quietly once the caller has gone", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const v = storeVersion(ctx, project.id, timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]), { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    drawing.renderTimelineFrame.mockRejectedValue(new Error("decoder failed"));
+    drawing.graphicOver.mockRejectedValue(new Error("overlay failed"));
+    const result = await draw({ taskId: "tsk_abcdefghijkl", options: { duration: 2, checkTimes: [1], checkAt: 0, pictures: true } });
+    expect(result.checks).toEqual([{ time: 1, box: expect.any(Object) }]);
+    expect(logs).toContain(`[graphics] check-picture-failed stage=background task=tsk_abcdefghijkl project=${project.id} at=1.00 decoder failed`);
+    expect(logs).toContain(`[graphics] check-picture-failed stage=overlay task=tsk_abcdefghijkl project=${project.id} at=1.00 overlay failed`);
+    // With no edit to lay it over, a picture is drawn over grey; without a task, the log says none.
+    logs.length = 0;
+    ctx.repos.projects.update(project.id, { head: undefined as never });
+    await draw({ options: { duration: 2, checkTimes: [1], checkAt: 3, pictures: true } }, { head: undefined });
+    expect(drawing.graphicOver.mock.calls.at(-1)![2]).toBeNull();
+    expect(logs.filter(l => l.includes("check-picture-failed"))).toEqual([`[graphics] check-picture-failed stage=overlay task=none project=${project.id} at=1.00 overlay failed`]);
+    logs.length = 0;
+    const gone = new AbortController();
+    drawing.renderTimelineFrame.mockImplementationOnce(async () => {
+      gone.abort();
+      throw gone.signal.reason;
+    });
+    await draw({ options: { duration: 2, checkTimes: [1], checkAt: 0, pictures: true } }, {}, gone.signal);
+    expect(logs.filter(l => l.includes("check-picture-failed"))).toEqual([]);
+  });
+
+  it("adds a finished graphic without its check pictures while memory is low, then the one behind it", async () => {
+    const { ctx } = workspace;
+    ctx.repos.projects.putMedia(project.id, { id: "camera", name: "camera.mov", path: "camera.mov", kind: "video", duration: 60 }, "ready");
+    const v = storeVersion(ctx, project.id, timelineFromKeepRanges(project.id, "camera", [{ start: 0, end: 60 }]), { parent: null });
+    ctx.repos.projects.update(project.id, { head: v.version });
+    vi.spyOn(machine, "effectiveRenderLimits").mockReturnValue({ concurrency: 2, burst: 0, lowMemory: true });
+    let files = 0;
+    vi.spyOn(ctx.render, "hashFile").mockImplementation(async () => `hash_${++files}`);
+    vi.spyOn(ctx.render, "probeMedia").mockResolvedValue({ kind: "video", duration: 2, fps: 30, width: 1920, height: 1080, hasAudio: false, hasAlpha: true } as never);
+    drawing.renderGraphic.mockImplementation(async (opts: { output: string }) => {
+      writeFileSync(opts.output, "movie");
+      return { output: opts.output, frames: 60, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+    });
+    drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) => times.map(time => ({ time, box: null })));
+    const options = { duration: 2, checkTimes: [0, 1], checkAt: 0, pictures: true };
+    // A caller that leaves while its pictures wait still ends the graphic.
+    const gone = new AbortController();
+    const left = draw({ options }, {}, gone.signal);
+    await vi.waitFor(() => expect(pictureLane(ctx).queued).toBe(2));
+    gone.abort();
+    await expect(left).rejects.toMatchObject({ name: "AbortError" });
+    expect(ctx.repos.projects.listMedia(project.id).map(media => media.id)).toEqual(["camera"]);
+
+    // The wait for memory passes at once here.
+    const later = setTimeout;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms?: number) =>
+      later(run, ms === FRAME_MEMORY_WAIT_MS ? 0 : ms)) as typeof setTimeout);
+    const names = ["First", "Second"];
+    const jobs = await Promise.all(names.map(name => startGraphicRenderJob(ctx, ctx.repos.projects.get(project.id)!,
+      { options: { ...options, name }, html: "<h1>Title</h1>", assets: new Map() }, null, () => {}, 0, signal())));
+    const outcomes = await Promise.all(jobs.map(job => waitGraphicRenderJob(ctx, project.id, job.done ? "" : job.pending.jobId, 5_000, signal())));
+    expect(outcomes).toEqual(names.map(name => ({ done: true, result: expect.objectContaining({
+      media: expect.objectContaining({ name: `${name}.mov`, kind: "graphic" }),
+      checks: [{ time: 0, box: null }, { time: 1, box: null }],
+      problems: ["This computer is low on memory, so the check pictures at +0.000 s, +1.000 s weren't drawn."],
+    }) })));
+    expect(drawing.graphicOver).not.toHaveBeenCalled();
+    expect(logs.filter(line => line.includes("check-picture-failed stage=memory"))).toHaveLength(4);
+  });
+
+  it("brings every file of the graphic it revises but its page and hidden ones, and lasts as long by default", async () => {
+    missingFont();
+    const { ctx } = workspace;
+    const old = join(ctx.paths.graphics(project.id), "gfx_old");
+    mkdirSync(join(old, "img"), { recursive: true });
+    for (const name of ["index.html", "template.html", ".hidden", "preview-dashboard.png", "logo.png", "img/bg.png"]) writeFileSync(join(old, name), name);
+    ctx.repos.projects.putMedia(project.id, { id: "gfx", name: "Title.mov", path: "title.mov", kind: "graphic", duration: 5, graphic: { source: "graphics/gfx_old/index.html" } }, "ready");
+    let copied: string[] = [];
+    drawing.renderGraphic.mockImplementation(async (opts: { htmlFile: string }) => {
+      const folder = join(opts.htmlFile, "..");
+      copied = readdirSync(folder, { recursive: true }).map(name => String(name).replaceAll("\\", "/")).sort();
+      return { output: "", frames: 1, missingFonts: [{ family: "Brand Sans", sample: "T" }], installedFonts: [], problems: [], elapsedMs: 1 };
+    });
+    const result = await draw({ options: { basedOn: "gfx" }, assets: new Map([["fonts/new.woff2", Buffer.from("font")]]) });
+    expect(result.duration).toBe(5);
+    expect(copied).toEqual(["fonts", "fonts/new.woff2", "img", "img/bg.png", "index.html", "logo.png", "preview-dashboard.png", "template.html"]);
+    // The revised graphic's own folder is untouched.
+    expect(statSync(join(old, "index.html")).isFile()).toBe(true);
+  });
+
+  it("lasts as long as the still it revises, whose picture lasts no time", async () => {
+    missingFont();
+    workspace.ctx.repos.projects.putMedia(project.id, { id: "still", name: "Pricing.png", path: "pricing.png", kind: "graphic", duration: 0,
+      graphic: { source: "graphics/gfx_old/index.html", duration: 5 } }, "ready");
+    expect((await draw({ options: { basedOn: "still" } })).duration).toBe(5);
+  });
+
+  it("keeps the name of the graphic it revises unless given another", async () => {
+    const { ctx } = workspace;
+    vi.spyOn(ctx.render, "hashFile").mockImplementation(async () => `hash_${Math.random()}`);
+    vi.spyOn(ctx.render, "probeMedia").mockResolvedValue({ kind: "video", duration: 5, fps: 30, width: 1920, height: 1080, hasAudio: false, hasAlpha: true });
+    drawing.renderGraphic.mockImplementation(async (opts: { output: string }) => {
+      writeFileSync(opts.output, "fake-mov");
+      return { output: opts.output, frames: 150, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+    });
+    drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) => times.map(time => ({ time, box: { left: 0.1, top: 0.7, right: 0.6, bottom: 0.9 } })));
+    ctx.repos.projects.putMedia(project.id, { id: "gfx", name: "Pricing card.png", path: "pricing.png", kind: "graphic", graphic: { source: "graphics/gfx_old/index.html" } }, "ready");
+    // The still it revises was a picture. This version moves, so the name takes a movie's ending.
+    expect((await draw({ options: { basedOn: "gfx", duration: 5 } })).media).toMatchObject({ name: "Pricing card.mov" });
+    expect((await draw({ options: { basedOn: "gfx", duration: 5, name: "Plans" } })).media).toMatchObject({ name: "Plans.mov" });
+  });
+
+  it("draws a page laid out smaller than the video at the video's resolution, and keeps its layout size for revisions", async () => {
+    const { ctx } = workspace;
+    const fourK = { settings: { ...ctx.repos.projects.get(project.id)!.settings, width: 3840, height: 2160 } };
+    const origHash = ctx.render.hashFile, origProbe = ctx.render.probeMedia;
+    ctx.render.hashFile = async () => `hash_${Math.random()}`;
+    ctx.render.probeMedia = async () => ({ kind: "video", duration: 3, fps: 30, width: 3840, height: 2160, hasAudio: false, hasAlpha: true } as never);
+    drawing.renderGraphic.mockImplementation(async (opts: { output: string }) => {
+      writeFileSync(opts.output, "fake-mov");
+      return { output: opts.output, frames: 90, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+    });
+    drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) => times.map(time => ({ time, box: { left: 0.05, top: 0.1, right: 0.4, bottom: 0.3 }, opaqueShare: 0.1 })));
+    try {
+      const card = await draw({ options: { duration: 3, width: 1920, height: 1080, name: "Card" } }, fourK);
+      expect(drawing.renderGraphic.mock.calls[0]![0]).toMatchObject({ width: 1920, height: 1080, scale: 2 });
+      const media = card.media as { id: string; graphic?: { page?: unknown } };
+      expect(media.graphic?.page).toEqual({ width: 1920, height: 1080 });
+      expect(await graphicSource(ctx, project.id, media.id)).toMatchObject({ width: 1920, height: 1080 });
+
+      // A revision with no changed inputs keeps the same layout and reuses the finished 4K picture.
+      expect(await draw({ html: undefined, options: { basedOn: media.id } }, fourK)).toMatchObject({
+        reused: true, media: { id: media.id }, width: 1920, height: 1080, duration: 3,
+      });
+      expect(drawing.renderGraphic).toHaveBeenCalledTimes(1);
+
+      // A page laid out at the video's size, or a graphic drawn before pages kept their size, is drawn as it is laid out.
+      await draw({ options: { duration: 3 } }, fourK);
+      expect(drawing.renderGraphic.mock.calls[1]![0]).toMatchObject({ width: 3840, height: 2160, scale: 1 });
+      ctx.repos.projects.putMedia(project.id, { id: "old", name: "Old.mov", path: "old.mov", kind: "graphic", duration: 2, width: 1280, height: 720,
+        graphic: { source: "graphics/gfx_old/index.html" } }, "ready");
+      mkdirSync(join(ctx.paths.graphics(project.id), "gfx_old"), { recursive: true });
+      await draw({ options: { basedOn: "old" } }, fourK);
+      expect(drawing.renderGraphic.mock.calls[2]![0]).toMatchObject({ width: 1280, height: 720, scale: 3 });
+
+      // A page that sets out its own size is drawn at it when no size comes with it, and says so. A size asked for wins.
+      const html = "<style>\n  * { margin: 0 }\n  html, body { width: 1920px; height: 1080px; overflow: hidden }\n  .hl { width: 300px; height: 20px }\n</style><div class=hl></div>";
+      const own = await draw({ html, options: { duration: 3 } }, fourK);
+      expect(drawing.renderGraphic.mock.calls[3]![0]).toMatchObject({ width: 1920, height: 1080, scale: 2 });
+      expect(own.problems).toContain("Drew the page at the 1920×1080 it sets out for itself, filling the video.");
+      await draw({ html, options: { duration: 3, width: 3840, height: 2160 } }, fourK);
+      expect(drawing.renderGraphic.mock.calls[4]![0]).toMatchObject({ width: 3840, height: 2160, scale: 1 });
+    } finally {
+      ctx.render.hashFile = origHash;
+      ctx.render.probeMedia = origProbe;
+    }
+  });
+
+  it("reads the size a page sets out on its html or body, in the video's shape only", () => {
+    const video = { width: 3840, height: 2160 }, page = (css: string) => pageOwnSize(`<!DOCTYPE html><html><head><style>${css}</style></head><body></body></html>`, video);
+    expect(page("body { margin: 0; width: 1920px; height: 1080px }")).toEqual({ width: 1920, height: 1080 });
+    expect(page("/* the frame */ :root { height: 720px; width: 1280px; }")).toEqual({ width: 1280, height: 720 });
+    expect(pageOwnSize(`<body style="width:1920px; height:1080px"><p>Hi</p></body>`, video)).toEqual({ width: 1920, height: 1080 });
+    // The rule can sit among others, in a block of its own or beside another selector.
+    expect(page(".card { top: 0 } @media screen { .a, body { width: 1920px; height: 1080px } } p { margin: 0 }")).toEqual({ width: 1920, height: 1080 });
+    // A picture written into the page is one stretch of letters without a brace. Read letter by letter, half a megabyte held the engine for minutes.
+    const picture = "iVBORw0KGgo/AAAA+x9".repeat(26_000), started = performance.now();
+    expect(pageOwnSize(`<style>body { width: 1920px; height: 1080px; background: url(data:image/png;base64,${picture}) }</style><body><img src="data:image/png;base64,${picture}">`, video)).toEqual({ width: 1920, height: 1080 });
+    expect(pageOwnSize(`<style>/* ${picture} */ .card { width: 10px }</style><img src="data:image/png;base64,${picture}">`, video)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(2000);
+    // Another shape, a card inside the page, a page in the frame's units and a widest-width rule set out nothing.
+    for (const css of ["body { width: 1080px; height: 1080px }", ".card { width: 1920px; height: 1080px }", "html, body { width: 100vw; height: 100vh }", "body { max-width: 1920px; max-height: 1080px }", ".body { width: 1920px; height: 1080px }"])
+      expect(page(css), css).toBeUndefined();
+  });
+
+  it("draws a page for a shot at the size of its place there, unless it sets out its own", async () => {
+    missingFont();
+    const place = { width: 1280, height: 1080 }, size = async (html: string, options: object = {}) => {
+      const { width, height, problems } = await draw({ html, options: { duration: 3, name: "Page", place, ...options } });
+      return [width, height, problems.filter(p => p.startsWith("Drew the page"))];
+    };
+    expect(await size("<p>The page</p>")).toEqual([1280, 1080, []]);
+    expect(await size("<style>body { width: 640px; height: 540px }</style>")).toEqual([640, 540, ["Drew the page at the 640×540 it sets out for itself."]]);
+    // Written in the video's shape, it is drawn whole.
+    expect(await size("<style>body { width: 1280px; height: 720px }</style>")).toEqual([1280, 720, ["Drew the page at the 1280×720 it sets out for itself."]]);
+    expect(await size("<p>The page</p>", { width: 800, height: 600 })).toEqual([800, 600, []]);
+  });
+
+  it("stretches a saved design only where it sits still, says so, and plays it another way when asked", async () => {
+    missingFont();
+    const { ctx } = workspace, at = new Date().toISOString();
+    ctx.repos.styleGuides.put(StyleGuideRecord.parse({ id: "sg_house", name: "house", description: "", instructions: "", assets: [], createdAt: at, updatedAt: at, createdBy: { type: "human", name: "Editor" },
+      graphics: [{ id: "gfx_card", name: "Card", kind: "graphic", html: "<h1>{{title}}</h1>", editableText: true, usageRule: "", duration: 8, hold: { start: 1, end: 7 } }] }));
+    const asked = () => drawing.renderGraphic.mock.calls.at(-1)![0] as { hold?: object; clockScale?: number };
+    const card = (options: object) => draw({ html: undefined, options: { styleGuideId: "sg_house", graphicId: "gfx_card", fields: { title: "Hi" }, ...options } } as never);
+    expect(await card({ duration: 16 })).toMatchObject({ duration: 16, stillFitted: { made: 8 } });
+    expect(asked()).toMatchObject({ hold: { start: 1, end: 7, made: 8 } });
+    // Its way in and out take two seconds between them, so in one they play twice as fast.
+    expect((await card({ duration: 1 })).stillFitted).toEqual({ made: 8, pace: 2 });
+    expect(await card({ duration: 8 })).not.toHaveProperty("stillFitted");
+    expect(await card({ duration: 16, retime: "keep" })).not.toHaveProperty("stillFitted");
+    expect(asked()).not.toHaveProperty("hold");
+    // One drawn longer that way still runs by its design's own eight seconds, which is what a stretch scales.
+    mkdirSync(join(ctx.paths.graphics(project.id), "gfx_long"), { recursive: true });
+    writeFileSync(join(ctx.paths.graphics(project.id), "gfx_long", "index.html"), "<h1>Hi</h1>");
+    ctx.repos.projects.putMedia(project.id, { id: "long", name: "Card.mov", path: "card.mov", kind: "graphic", duration: 16, graphic: { source: "graphics/gfx_long/index.html", styleGuideId: "sg_house", graphicId: "gfx_card" } } as never, "ready");
+    expect(await draw({ html: undefined, options: { basedOn: "long", duration: 4, retime: "stretch" } })).not.toHaveProperty("stillFitted");
+    expect(asked().clockScale).toBe(2);
+    expect((await draw({ html: undefined, options: { basedOn: "long", duration: 12 } })).stillFitted).toEqual({ made: 8 });
+  });
+
+  it("reuses only the same graphic, rechecks its placement and invalidates damaged or changed inputs locally", async () => {
+    const { ctx } = workspace;
+    const { width, height } = project.settings;
+    vi.spyOn(ctx.render, "probeMedia").mockResolvedValue({ kind: "image", duration: 0, width, height, hasAudio: false } as never);
+    drawing.renderGraphic.mockImplementation(async ({ output, checkLegibility }) => {
+      const png = output.replace(/\.mov$/, ".png");
+      writeFileSync(png, "drawing");
+      checkLegibility({ invisibleHighlights: [{ reason: "low-contrast", surfaceLum: 80, blendMode: "normal" }],
+        unbackedText: [], unbackedImageStrips: [] }, 0);
+      return { format: "png", output: png, frames: 30, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+    });
+    drawing.graphicCoverage.mockImplementation(async (_file: string, times: number[]) => times.map(time => ({ time, box: null })));
+    const html = '<img src="ink.png">';
+    const options = { duration: 1 };
+    const card = (ink = "blue", extra = {}) => draw({ html, options: { ...options, ...extra }, assets: new Map([["ink.png", Buffer.from(ink)]]) });
+    const calls = await Promise.all([card(), card()]);
+    const first = calls.find(result => !result.reused)!;
+    const media = first.media as { id: string; path: string };
+    expect(calls.find(result => result.reused)).toMatchObject({ media: { id: media.id } });
+    expect(first.problems).toEqual([expect.stringMatching(/low contrast.*80\/255/)]);
+    expect(await card("blue", { checkTimes: [0.2, 0.6] })).toMatchObject({
+      reused: true, renderMs: 0, problems: first.problems, media: { id: media.id }, checks: [{ time: 0.2 }, { time: 0.6 }],
+    });
+    expect(drawing.renderGraphic).toHaveBeenCalledTimes(1);
+
+    const other = await card("pink");
+    expect(other.reused).toBeUndefined();
+    expect(await card()).toMatchObject({ reused: true, media: { id: media.id } });
+    expect((await card("blue", { duration: 2 })).reused).toBeUndefined();
+    expect((await card("blue", { fps: 12 })).reused).toBeUndefined();
+    expect((await card("blue", { shownAt: 0.5 })).reused).toBeUndefined();
+    expect((await card("blue", { shownAt: 0.5, checkTimes: [0.3] })).reused).toBe(true);
+    const revise = (retime?: "stretch") => draw({ html: undefined, options: { basedOn: media.id, duration: 2, retime } });
+    expect((await revise("stretch")).reused).toBeUndefined();
+    expect((await revise("stretch")).reused).toBe(true);
+    expect((await revise()).reused).toBe(true);
+
+    writeFileSync(join(ctx.paths.media(project.id), media.path), "damaged");
+    const repaired = await card();
+    expect(repaired.reused).toBeUndefined();
+    writeFileSync(join(dirname(repaired.source!), "ink.png"), "grey");
+    const restored = await card();
+    expect(restored.reused).toBeUndefined();
+    rmSync(restored.source!);
+    expect((await card()).reused).toBeUndefined();
+    expect(await card("pink")).toMatchObject({ reused: true, media: { id: (other.media as { id: string }).id } });
+
+    drawing.renderGraphic.mockImplementationOnce(async ({ output }) => {
+      const png = output.replace(/\.mov$/, ".png");
+      writeFileSync(png, "missing picture");
+      return { format: "png", output: png, frames: 30, missingFonts: [], installedFonts: [], problems: ["File failed to load"], elapsedMs: 5 };
+    });
+    expect((await card("red")).problems).toContain("File failed to load");
+    expect((await card("red")).reused).toBeUndefined();
+    expect((await card("red")).reused).toBe(true);
+  });
+
+  it("measures the opaque area and both animated edges of full-screen graphics and overlays", async () => {
+    const mockMovie = async (opts: { output: string }) => {
+      writeFileSync(opts.output, "fake-mov");
+      return { output: opts.output, frames: 90, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+    };
+    const origHash = workspace.ctx.render.hashFile;
+    const origProbe = workspace.ctx.render.probeMedia;
+    workspace.ctx.render.hashFile = async () => `hash_${Math.random()}`;
+    workspace.ctx.render.probeMedia = async () => ({ kind: "video", duration: 3, fps: 30, width: 1920, height: 1080, hasAudio: false, hasAlpha: true } as never);
+    try {
+      // Full-screen graphic with CSS fade-in at 0 and CSS fade-out at the last frame.
+      drawing.renderGraphic.mockImplementation(mockMovie);
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time <= 0.01 || time >= 2.95
+          ? { time, box: null }
+          : { time, box: { left: 0, top: 0, right: 1, bottom: 1 }, opaqueShare: 1 }));
+      const full = await draw({ options: { duration: 3, name: "Explainer" } });
+      expect((full.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        fullFrame: true,
+        fadesIn: true,
+        fadesOut: true,
+      });
+
+      // Transparent lower third: low opaqueShare, steady through the end, so none of fullFrame/fadesIn/fadesOut are set.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => ({ time, box: { left: 0.05, top: 0.75, right: 0.55, bottom: 0.92 }, opaqueShare: 0.1, alphaShare: 0.12 })));
+      const overlay = await draw({ options: { duration: 3, name: "Lower third" } });
+      expect((overlay.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0.1,
+        // Where it sits once settled, for a shot saved with it to be described and laid out by.
+        box: [0.05, 0.75, 0.55, 0.92],
+      });
+
+      // A length between two frames ends on a whole one, and past that there is nothing to read: 3.01 s at 30 fps is 90.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time > 89 / 30 + 0.005
+          ? { time, box: null }
+          : { time, box: { left: 0.05, top: 0.75, right: 0.55, bottom: 0.92 }, opaqueShare: 0.1, alphaShare: 0.12 }));
+      const between = await draw({ options: { duration: 3.01, fps: 30, name: "Lower third" } });
+      expect((between.media as { graphic?: unknown })?.graphic).not.toHaveProperty("fadesOut");
+
+      // A partly visible entrance is still a fade, even when the requested checks skip both ends.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => ({ time, box: { left: 0, top: 0, right: 0.5, bottom: 1 },
+          opaqueShare: time === 0 ? 0.02 : 0.47, alphaShare: time === 0 ? 0.05 : 0.48 })));
+      const entering = await draw({ options: { duration: 3, name: "Report", checkTimes: [1.5] } });
+      expect((entering.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0.47,
+        box: [0, 0, 0.5, 1],
+        fadesIn: true,
+      });
+
+      // Transparent lower third that fades out at the final frame: records fadesOut without fullFrame or fadesIn.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time >= 2.95
+          ? { time, box: null }
+          : { time, box: { left: 0.05, top: 0.75, right: 0.55, bottom: 0.92 }, opaqueShare: 0.1, alphaShare: 0.12 }));
+      const fadingOverlay = await draw({ options: { duration: 3, name: "Fading lower third" } });
+      expect((fadingOverlay.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0.1,
+        box: [0.05, 0.75, 0.55, 0.92],
+        fadesOut: true,
+      });
+
+      // The first and last beats are smaller than the middle one, but each holds steady through its edge.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time > 1.0 && time < 2.0
+          ? { time, box: { left: 0.1, top: 0.2, right: 0.9, bottom: 0.8 }, opaqueShare: 0.35, alphaShare: 0.4 }
+          : { time, box: { left: 0.05, top: 0.75, right: 0.45, bottom: 0.9 }, opaqueShare: 0.06, alphaShare: 0.07 }));
+      const multiBeat = await draw({ options: { duration: 3, name: "Multi-beat" } });
+      expect((multiBeat.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0.35,
+        box: [0.1, 0.2, 0.9, 0.8],
+      });
+
+      // A card that rests on one picture and then on a taller one, slides in from below and leaves at once: it is as tall
+      // as both, wherever the checks fall, and where it passes on the way isn't its place.
+      drawing.renderGraphic.mockImplementationOnce(async (opts: { output: string }) => {
+        writeFileSync(opts.output, "fake-mov");
+        return { output: opts.output, format: "mov", frames: 900, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5, holds: [{ start: 0.7, end: 20 }, { start: 20, end: 20.2 }, { start: 21, end: 30 }] };
+      });
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) => times.map(time => {
+        const [top, bottom] = time < 0.7 ? [0.6, 1] : time < 21 ? [0.12, 0.87] : [0.04, 0.95];
+        return { time, box: { left: 0.52, top: top - 0.02, right: 0.98, bottom }, opaqueBox: { left: 0.53, top, right: 0.97, bottom }, opaqueShare: (bottom - top) * 0.44, alphaShare: 0.4 };
+      }));
+      const swapping = await draw({ options: { duration: 30, name: "Two pages", checkTimes: [0.4, 3, 12] } });
+      expect((swapping.media as { graphic?: { box?: number[] } })?.graphic?.box).toEqual([0.53, 0.04, 0.97, 0.95]);
+
+      // Only the translucent backdrop fades in and out. The solid screenshot stays opaque.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time === 0 || time >= 2.95
+          ? { time, box: { left: 0.55, top: 0.15, right: 0.95, bottom: 0.85 }, opaqueShare: 0.15, alphaShare: 0.16 }
+          : { time, box: { left: 0.5, top: 0, right: 1, bottom: 1 }, opaqueShare: 0.15, alphaShare: 0.52 }));
+      const backdropOnlyFade = await draw({ options: { duration: 3, name: "Staggered side card" } });
+      expect((backdropOnlyFade.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0.15,
+        box: [0.5, 0, 1, 1],
+      });
+
+      // The entire overlay is translucent, with clear frames at both ends.
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => time === 0 || time >= 2.95
+          ? { time, box: null }
+          : { time, box: { left: 0, top: 0, right: 0.5, bottom: 1 }, opaqueShare: 0, alphaShare: 0.25 }));
+      const translucent = await draw({ options: { duration: 3, name: "Translucent chart" } });
+      expect((translucent.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        opaqueShare: 0,
+        box: [0, 0, 0.5, 1],
+        fadesIn: true,
+        fadesOut: true,
+      });
+
+      // Full-screen opaque MP4 template with legacy `const exitDur = 0.30;` marks fadesOut even over an opaque backdrop;
+      // the same template with `const EXIT_DUR = 0;` does not.
+      drawing.renderGraphic.mockImplementation(async (opts: { output: string }) => {
+        const mp4 = opts.output.replace(/\.mov$/, ".mp4");
+        writeFileSync(mp4, "fake-mp4");
+        return { output: mp4, format: "mp4", frames: 90, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 5 };
+      });
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => ({ time, box: { left: 0, top: 0, right: 1, bottom: 1 }, opaqueShare: 1, alphaShare: 1 })));
+      const legacyMp4 = await draw({
+        html: "<!doctype html><html><body><script>const DURATION = 3; const exitDur = 0.30;</script></body></html>",
+        options: { duration: 3, name: "Legacy full card" },
+      });
+      expect((legacyMp4.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        fullFrame: true,
+        fadesOut: true,
+      });
+      const heldMp4 = await draw({
+        html: "<!doctype html><html><body><script>const DURATION = 3; const EXIT_DUR = 0;</script></body></html>",
+        options: { duration: 3, name: "Held full card" },
+      });
+      expect((heldMp4.media as { graphic?: unknown })?.graphic).toEqual({
+        source: expect.stringMatching(/^graphics\/gfx_.*\/index\.html$/),
+        renderHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        fullFrame: true,
+      });
+      drawing.graphicCoverage.mockImplementation(async (_movie: string, times: number[]) =>
+        times.map(time => ({ time, box: { left: 0.219, top: 0, right: 0.781, bottom: 1 }, opaqueShare: 0.5625, alphaShare: 0.5625 })));
+      const square = await draw({ options: { duration: 3, width: 1080, height: 1080, name: "Square card" } });
+      expect(square.media).toHaveProperty("graphic.source");
+      expect(square.media).not.toHaveProperty("graphic.fullFrame");
+    } finally {
+      workspace.ctx.render.hashFile = origHash;
+      workspace.ctx.render.probeMedia = origProbe;
+    }
+  });
+
+  it("returns HTTP 507 insufficient_space when ffmpeg runs out of disk space, and serializes overlapping graphic renders", async () => {
+    drawing.renderGraphic.mockRejectedValueOnce(
+      new Error("ffmpeg couldn't write the graphic (exit 4294967268): Terminating thread with return code -28 (No space left on device)"),
+    );
+    await expect(draw({ options: { duration: 3, name: "FullDisk" } })).rejects.toMatchObject({
+      status: 507,
+      code: "insufficient_space",
+      message: expect.stringContaining("render this graphic"),
+    });
+
+    // Two concurrent graphic renders take turns in the graphic lane rather than running Chrome+ffmpeg at the same time.
+    let active = 0;
+    let peakActive = 0;
+    drawing.renderGraphic.mockImplementation(async () => {
+      active++;
+      peakActive = Math.max(peakActive, active);
+      await new Promise(resolve => setTimeout(resolve, 25));
+      active--;
+      return { output: "", frames: 1, missingFonts: [{ family: "Missing", sample: "X" }], installedFonts: [], problems: [], elapsedMs: 1 };
+    });
+    drawing.graphicCoverage.mockResolvedValue([]);
+    await Promise.all([
+      draw({ options: { duration: 2, name: "First" } }),
+      draw({ options: { duration: 2, name: "Second" } }),
+    ]);
+    expect(peakActive).toBe(1);
+  });
+
+  it("keeps queued and slow graphic renders running past bounded HTTP waits and collects them via jobId", async () => {
+    const deferred = () => {
+      let resolve!: () => void;
+      const promise = new Promise<void>(r => { resolve = r; });
+      return { promise, resolve };
+    };
+    const firstRendering = deferred();
+    const firstGate = deferred();
+    const secondGate = deferred();
+    let callNum = 0;
+    drawing.graphicCoverage.mockResolvedValue([]);
+    drawing.renderGraphic.mockImplementation(async (opts: { onProgress?: (f: number) => void }) => {
+      const n = ++callNum;
+      if (n === 1) {
+        opts.onProgress?.(0.45);
+        firstRendering.resolve();
+        await firstGate.promise;
+        return { output: "", frames: 1, missingFonts: [{ family: "FirstFont", sample: "1" }], installedFonts: [], problems: [], elapsedMs: 12 };
+      }
+      opts.onProgress?.(0.75);
+      await secondGate.promise;
+      return { output: "", frames: 1, missingFonts: [{ family: "SecondFont", sample: "2" }], installedFonts: [], problems: [], elapsedMs: 18 };
+    });
+
+    const postForm = (name: string) => {
+      const fd = new FormData();
+      fd.append("options", JSON.stringify({ duration: 4, name }));
+      fd.append("html", new Blob([`<p>${name}</p>`], { type: "text/html" }), "index.html");
+      return fd;
+    };
+
+    const authHeaders = () => ({ Authorization: `Bearer ${accessToken(workspace.ctx)}` });
+
+    try {
+      const req1 = await workspace.app.request(`/api/projects/${project.id}/graphics?wait=0`, { method: "POST", headers: authHeaders(), body: postForm("First") });
+      expect(req1.status).toBe(202);
+      const pending1 = await req1.json() as { status: string; jobId: string; queuePosition: number; progress?: number };
+      expect(pending1).toMatchObject({ status: "rendering", queuePosition: 0 });
+
+      await firstRendering.promise;
+      const poll1 = await workspace.app.request(`/api/projects/${project.id}/graphics/jobs/${pending1.jobId}?wait=0`, { headers: authHeaders() });
+      expect(poll1.status).toBe(202);
+      expect(await poll1.json()).toMatchObject({ status: "rendering", queuePosition: 0, progress: 0.45 });
+
+      // Second render enters the queue behind the first and returns 202 queued without aborting.
+      const req2 = await workspace.app.request(`/api/projects/${project.id}/graphics?wait=0`, { method: "POST", headers: authHeaders(), body: postForm("Second") });
+      expect(req2.status).toBe(202);
+      const pending2 = await req2.json() as { status: string; jobId: string; queuePosition: number };
+      expect(pending2).toMatchObject({ status: "queued", queuePosition: 1 });
+
+      // Cross-project isolation: another project cannot inspect this job.
+      const other = workspace.ctx.repos.projects.insert(createProject("Other"));
+      const wrongProject = await workspace.app.request(`/api/projects/${other.id}/graphics/jobs/${pending1.jobId}?wait=0`, { headers: authHeaders() });
+      expect(wrongProject.status).toBe(404);
+
+      // Release the first render; the waiter collects it while the second automatically advances to rendering.
+      firstGate.resolve();
+      const res1 = await workspace.app.request(`/api/projects/${project.id}/graphics/jobs/${pending1.jobId}?wait=5`, { headers: authHeaders() });
+      expect(res1.status).toBe(200);
+      expect(await res1.json()).toMatchObject({ missingFonts: [{ family: "FirstFont", sample: "1" }] });
+
+      secondGate.resolve();
+      const res2 = await workspace.app.request(`/api/projects/${project.id}/graphics/jobs/${pending2.jobId}?wait=5`, { headers: authHeaders() });
+      expect(res2.status).toBe(200);
+      expect(await res2.json()).toMatchObject({ missingFonts: [{ family: "SecondFont", sample: "2" }] });
+      expect(callNum).toBe(2);
+    } finally {
+      firstGate.resolve();
+      secondGate.resolve();
+    }
+  });
+
+  it("does not abort a background graphic job when the HTTP wait signal aborts, and propagates validation errors", async () => {
+    const deferred = () => {
+      let resolve!: () => void;
+      const promise = new Promise<void>(r => { resolve = r; });
+      return { promise, resolve };
+    };
+    const gate = deferred();
+    let abortedInRender = false;
+    drawing.graphicCoverage.mockResolvedValue([]);
+    drawing.renderGraphic.mockImplementationOnce(async (opts: { signal?: AbortSignal }) => {
+      opts.signal?.addEventListener("abort", () => { abortedInRender = true; });
+      await gate.promise;
+      return { output: "", frames: 1, missingFonts: [{ family: "KeptFont", sample: "K" }], installedFonts: [], problems: [], elapsedMs: 9 };
+    });
+
+    const disconnect = new AbortController();
+    const started = startGraphicRenderJob(
+      workspace.ctx,
+      project,
+      { options: { duration: 3, name: "SurviveDisconnect" }, html: "<p>Hi</p>", assets: new Map() },
+      null,
+      () => {},
+      0,
+      new AbortController().signal,
+    );
+    const out = await started;
+    expect(out.done).toBe(false);
+    const jobId = out.done ? "" : out.pending.jobId;
+
+    // A caller disconnecting while polling stops its own wait without killing the render.
+    const poll = waitGraphicRenderJob(workspace.ctx, project.id, jobId, 5_000, disconnect.signal);
+    disconnect.abort(new Error("client closed"));
+    await expect(poll).rejects.toThrow("client closed");
+    expect(abortedInRender).toBe(false);
+
+    gate.resolve();
+    const collected = await waitGraphicRenderJob(workspace.ctx, project.id, jobId, 5_000, new AbortController().signal);
+    expect(collected).toMatchObject({ done: true, result: { missingFonts: [{ family: "KeptFont", sample: "K" }] } });
+
+    // Background render errors surface cleanly with their HTTP status when collected.
+    const errGate = deferred();
+    drawing.renderGraphic.mockImplementationOnce(async () => {
+      await errGate.promise;
+      throw new Error("ffmpeg couldn't write the graphic: No space left on device");
+    });
+    const failedStart = await startGraphicRenderJob(
+      workspace.ctx,
+      project,
+      { options: { duration: 3, name: "FailBg" }, html: "<p>Hi</p>", assets: new Map() },
+      null,
+      () => {},
+      0,
+      new AbortController().signal,
+    );
+    expect(failedStart.done).toBe(false);
+    errGate.resolve();
+    const failedJobId = failedStart.done ? "" : failedStart.pending.jobId;
+    await expect(waitGraphicRenderJob(workspace.ctx, project.id, failedJobId, 5_000, new AbortController().signal))
+      .rejects.toMatchObject({ status: 507, code: "insufficient_space" });
+
+    // Cancelling the owning task aborts its in-flight background graphic render so stopped requests don't keep Chrome busy.
+    const task = createTask(workspace.ctx, {
+      projectId: project.id,
+      kind: "edit",
+      agent: "claude",
+      instruction: "Draw a card",
+      createdBy: { type: "human", id: "u1", name: "Editor" },
+    });
+    const startedAt = new Date().toISOString();
+    const runningTask = workspace.ctx.repos.tasks.put({ ...task, state: "running", startedAt });
+    const taskDrawing = deferred();
+    let taskRenderAborted = false;
+    drawing.renderGraphic.mockImplementationOnce(async (opts: { signal?: AbortSignal }) => {
+      await new Promise<void>((_resolve, reject) => {
+        taskDrawing.resolve();
+        const onAbort = () => { taskRenderAborted = true; reject(opts.signal?.reason ?? new Error("aborted")); };
+        if (opts.signal?.aborted) onAbort();
+        else opts.signal?.addEventListener("abort", onAbort, { once: true });
+      });
+      return { output: "", frames: 1, missingFonts: [], installedFonts: [], problems: [], elapsedMs: 1 };
+    });
+    const taskStart = await startGraphicRenderJob(
+      workspace.ctx,
+      project,
+      { options: { duration: 3, name: "CancelWithTask" }, html: "<p>Cancel me</p>", assets: new Map(), taskId: runningTask.id },
+      null,
+      () => {},
+      0,
+      new AbortController().signal,
+      { taskId: runningTask.id, startedAt },
+    );
+    expect(taskStart.done).toBe(false);
+    await taskDrawing.promise;
+    cancelTask(workspace.ctx, runningTask);
+    const taskJobId = taskStart.done ? "" : taskStart.pending.jobId;
+    await expect(waitGraphicRenderJob(workspace.ctx, project.id, taskJobId, 5_000, new AbortController().signal))
+      .rejects.toThrow(/ended while rendering graphic/i);
+    expect(taskRenderAborted).toBe(true);
+  });
+});

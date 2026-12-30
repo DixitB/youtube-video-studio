@@ -28,9 +28,29 @@ youtube-video-studio/
 └── assets/
     ├── doc-video-assets/           # Merged from DixitB/doc-video-assets
     └── stickman-shorts-staging/    # Merged from DixitB/stickman-shorts-staging
+└── tools/                          # Free open-source video & animation tools
+    ├── ACE-Step-1.5/               # Local music generation (ACE-Music/ACE-Step-1.5)
+    ├── ComfyUI/                    # Diffusion model GUI & backend (Comfy-Org/ComfyUI)
+    ├── cinecode/                   # Code-to-film toolkit (sarpstar/cinecode)
+    ├── claude-animation-skills/    # 16 animation skills (artemnovitckii/claude-animation-skills)
+    ├── cpp-3d-styles/              # 630 3D animation styles (petergpt/cpp-3d-styles)
+    ├── explainer-video/            # 100+ explainer channel styles (doorlessai/explainer-video)
+    ├── hyperframes/                # Open-source AI video editor (heygen-com/hyperframes)
+    ├── line-art-animation/         # Animated line-art library & skill (JDhruv14/line-art-animation)
+    ├── manim/                      # Math animation engine (3b1b/manim)
+    ├── mcp-for-blender/            # Blender MCP server (ahujasid/mcp-for-blender)
+    ├── neonclipping/               # Long videos to captioned Shorts (iamajmeena/neonclipping)
+    ├── papercraft/                 # Pop-up paper worlds skill (xikhar/papercraft)
+    ├── popost/                     # Viral post/video remaker (PopostAI/popost)
+    ├── rea-video/                  # Shot-by-shot video reverse-engineering (JuneYaooo/rea-video)
+    ├── scarlet/                    # AI video editor (Forward-Future/scarlet)
+    ├── shorts-studio-skills/       # Cartoon & Minecraft Shorts skills (fahniazz/shorts-studio-skills)
+    └── voicebox/                   # Open-source AI voice studio (jamiepine/voicebox)
 ```
 
 ## Notes
 
 - All 17 individual skills are also kept intact in Antigravity alongside the unified `youtube-video-studio` skill.
 - Unrelated 2025 single-file repos (`bot.py`, `runtime.txt`, `requirements.txt`, `scheduler.py`, `flight_api.py`, `db.py`) were intentionally excluded.
+- `remotion-dev/remotion` (requires paid company license for teams >3 and is ~4.5 GB), `mrdoob/three.js` (~1.6 GB; use `npm install three`), and `FFmpeg/FFmpeg` (~520 MB C source; use system `ffmpeg` binary) are not vendored in `tools/`.
+

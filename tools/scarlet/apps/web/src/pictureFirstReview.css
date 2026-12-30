@@ -1,0 +1,192 @@
+/* The review stays level with the picture. Its text and decisions share a row
+   until the player becomes too narrow to give the note enough room. */
+[data-workspace] .cut-transport:has(> .edit-card) {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+  row-gap: 8px;
+}
+[data-workspace] .edit-card {
+  container: review / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 24px;
+  min-width: 0;
+  /* Reserve the summary, padding and seam on the grid itself. WebKit can
+     size the picture before resolving the rows inside the query container. */
+  --summary-height: 72px;
+  min-height: calc(var(--summary-height) + 9px);
+  /* A height-limited picture shouldn't force a second row of actions and shrink itself again. */
+  max-width: max(681px, var(--review-picture-width, 100%));
+  width: 100%;
+  margin: 0 auto;
+  padding: 8px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #373737;
+  border-radius: 0;
+}
+/* Reserve all three summary lines, even while a cut's words load or the decisions
+   sit below them. Each baseline-aligned row takes up to 22px, plus 6px of gaps. */
+[data-workspace] .edit-card-bar { min-height: var(--summary-height); }
+/* Extra material, errors and comparisons kept in the card use the whole row. */
+[data-workspace] .edit-card > * { min-width: 0; grid-column: 1 / -1; }
+[data-workspace] .edit-card > .edit-card-controls {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+}
+[data-workspace] .edit-card-controls:not(:has(.edit-card-side:not(:empty))) { justify-content: flex-end; }
+[data-workspace] .edit-card-side:empty { display: none; }
+/* Give the optional transcript or source icon its own slot, so the comparison
+   stays in place and the narrow controls wrap at the same width on every edit. */
+[data-workspace] .edit-card-side:has(.edit-card-before) {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-template-columns: max-content 26px;
+}
+[data-workspace] .player-review-host .edit-card-side { gap: 4px; }
+/* As much room on the left as the key and that slot take on the right, so Before and After sit under the middle of the picture. */
+[data-workspace] .player-review-host .edit-card-side:has(.edit-card-before) { margin-left: 53px; }
+
+[data-workspace] .edit-card-heading {
+  gap: 20px;
+  align-items: center;
+  min-height: 21px;
+}
+[data-workspace] .edit-card-heading .edit-card-what {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+[data-workspace] .edit-card-heading .edit-card-time,
+.edit-card-full-note .edit-card-check-time,
+[data-workspace] .edit-card-check-time {
+  flex: none;
+  color: var(--color-warn);
+  font: 500 13px/20px var(--font-time);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-workspace] .edit-card-heading .edit-card-time { color: var(--color-muted); }
+[data-workspace] .edit-card-heading .edit-card-reply-status { flex: none; color: var(--color-warn); font-size: 13px; font-weight: 500; white-space: nowrap; }
+[data-workspace] .edit-card-heading + div .edit-card-title {
+  color: #c6c6c8;
+  font-size: 15px;
+  line-height: 21px;
+  white-space: normal;
+}
+[data-workspace] .edit-card-title:focus-visible { outline: 1px solid var(--color-focus); outline-offset: -1px; }
+.edit-card-full-cue + .edit-card-full-cue { margin-top: 8px; }
+.edit-card-full-cue .edit-card-check-time { margin-right: 8px; }
+.edit-card-full-note .edit-card-reason { margin-top: 6px; color: var(--color-muted); }
+
+/* Keep real comparisons together, including the original phrase for a cut. */
+[data-workspace] .edit-card-row { grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; font-size: 15px; line-height: 21px; }
+[data-workspace] .edit-card-row .edit-card-title { font-size: inherit; line-height: inherit; }
+[data-workspace] .edit-card-row:is([data-label="Why"], [data-label="Note"]) .edit-card-title { color: var(--color-muted); }
+[data-workspace] .edit-card-row:is([data-label="Proposal"], [data-label="To do"], [data-label="Edit"]) .edit-card-title { color: var(--color-fg); }
+[data-workspace] .edit-card-label { color: var(--color-muted); font-size: 13px; font-weight: 600; }
+[data-workspace] .edit-card-row[data-label="After"] :is(.edit-card-label, .edit-card-what) {
+  color: var(--color-fg);
+  font-weight: 600;
+}
+[data-workspace] .edit-card-row[data-label="Review"] { color: #dedee0; }
+[data-workspace] .edit-card-row[data-label="Review"] .edit-card-label { color: var(--color-warn); }
+[data-workspace] .edit-card-text { gap: 2px; }
+[data-workspace] .edit-card-row + .edit-card-row[data-label="Review"] { margin-top: 2px; }
+[data-workspace] .edit-card-what .review-removed {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  font-weight: 500;
+}
+[data-workspace] .edit-card-what .review-removed svg { display: inline-block; margin-right: 4px; vertical-align: -1px; }
+/* For unbroken speech, keep the end of the lead-in and the start of the next word
+   against the join. Logical alignment follows the language without reversing it. */
+[data-workspace] .edit-card-what[data-clip-join] { display: flex; align-items: baseline; gap: .25em; }
+[data-workspace] [data-clip-join] > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+[data-workspace] [data-clip-join] > .join-lead { display: flex; justify-content: flex-end; }
+[data-workspace] [data-clip-join] > .join-lead > span { flex: none; }
+[data-workspace] [data-clip-join] > .review-removed { flex: none; line-height: 19px; }
+
+[data-workspace] .edit-card-controls :is(.review-actions, .edit-card-acts) {
+  min-width: 0;
+  justify-content: flex-end;
+  gap: 5px 12px;
+}
+[data-workspace] .edit-card .edit-card-controls :is(.review-actions > button, .edit-card-reject) {
+  margin: 0;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
+  color: #dedee0;
+  font-size: 14px;
+  font-weight: 500;
+  gap: 11px;
+}
+[data-workspace] .edit-card .edit-card-controls :is(.review-actions > button, .edit-card-reject):enabled:hover {
+  color: var(--color-fg);
+  background: var(--color-raised);
+}
+[data-workspace] .edit-card .edit-card-controls .review-actions > .btn-primary {
+  background: #e7e7e9;
+  color: #181818;
+  font-weight: 600;
+  padding-inline: 15px;
+}
+[data-workspace] .edit-card .edit-card-controls .review-actions > .btn-primary:enabled:hover { color: #111; background: white; }
+[data-workspace] .edit-card .edit-card-controls .review-actions > button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--color-warn);
+}
+[data-workspace] .edit-card-controls :is(.review-actions > button, .edit-card-reject)[data-key]::after,
+[data-workspace] .edit-card-side .edit-card-before kbd {
+  padding: 0;
+  border: 0;
+  font: 500 var(--text-detail)/1 var(--font-time);
+  color: currentColor;
+  opacity: .8;
+}
+
+/* The shortcut travels with the comparison between the transport and the narrow fallback. */
+[data-workspace] .edit-card-side .edit-card-before {
+  gap: 4px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+[data-workspace] .edit-card-side-word {
+  padding: 6px 14px;
+  color: #bcbcbf;
+  border-radius: 6px;
+  font: 500 14px/19px var(--font-time);
+}
+[data-workspace] .edit-card-side-word.is-on { background: #2a2a2c; font-weight: 600; color: var(--color-fg); }
+[data-workspace] .edit-card-side .edit-card-before kbd { margin: 0 6px 0 8px; font-size: 13px; }
+
+/* Only a note and its decisions share the line. An open transcript, a source
+   or a comparison shown in the card still gets the full player width. */
+@container review (min-width: 681px) {
+  [data-workspace] .edit-card:has(> .edit-card-bar:first-child + .edit-card-controls:last-child):not(:has(.edit-card-side:not(:empty), .simple-error)) > * {
+    grid-column: auto;
+  }
+}
+
+@container review (max-width: 680px) {
+  [data-workspace] .edit-card-heading { gap: 10px; }
+  [data-workspace] .edit-card-heading .edit-card-what { font-size: 15px; }
+  [data-workspace] .edit-card-heading + div .edit-card-title { font-size: 14px; line-height: 19px; }
+  [data-workspace] .edit-card-controls :is(.review-actions, .edit-card-acts) { gap: 4px; }
+  [data-workspace] .edit-card .edit-card-controls :is(.review-actions > button, .edit-card-reject) {
+    padding-inline: 8px;
+    min-height: 30px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  [data-workspace] .edit-card-side-word { padding: 5px 8px; font-size: 13px; }
+}

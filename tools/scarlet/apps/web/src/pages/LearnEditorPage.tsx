@@ -1,0 +1,1177 @@
+import { learnNavigation, useLatestEditorRecord } from "./settingsEditorNavigation";
+import { EditorLoadState, QuestionChoices } from "./SettingsEditorShell";
+import { clearSentDraft, moveMessageDraft, useMessageDraft } from "../lib/localChoice";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { create } from "zustand";
+import {
+  extractUrlsFromMessage,
+  hasLearnDraftContent,
+  learnStudyName,
+  type LearnSession,
+  type LearnVideo,
+  type LearnVideoKeyFrame,
+  type StyleGuideGraphic,
+  type Task,
+  type TaskEvent,
+  type UpdateLearnStyleDraftRequest,
+} from "@scarlet/shared";
+import { AgentChip, useAgentAvailability } from "../components/agent/AgentChip";
+import { SettingsPrompt } from "./SettingsPrompt";
+import { Said } from "../components/review/RunBundle";
+import { WindowActions } from "../components/shell/WorkspaceNavigation";
+import { ConfirmDialog, Icon, InlineError, Loading, Modal, Spinner, type IconName } from "../components/ui/primitives";
+import type { ScarletApi } from "../lib/api";
+import { errorMessage } from "../lib/client";
+import { readSettings } from "../lib/settingsSaves";
+import { trackSave } from "../lib/pendingSaves";
+import { computerApi } from "../lib/computerApi";
+import { desktop } from "../lib/desktop";
+import { clock, fileBaseName, levelDb, nameFieldWidth } from "../lib/format";
+import { isComposing } from "../lib/hotkeys";
+import { taskActivityLabel } from "../lib/taskActivity";
+import { isActiveTask } from "../lib/taskRun";
+import { useEscapeToLeave, useFileDropTarget, useOnReconnect, useStillOpen } from "../lib/uiHooks";
+import { useLearnStore } from "../stores/learn";
+import { useSkillsStore } from "../stores/skills";
+import { useStyleGuidesStore } from "../stores/styleGuides";
+import { useUiStore } from "../stores/ui";
+import { chatFailure } from "./skills/chatFailure";
+import { LearnOverview } from "./LearnOverview";
+import "../simple.css";
+
+interface LearnLocationState {
+  initialFiles?: Array<{ path: string }>;
+}
+
+interface CompareFrame {
+  videoId: string;
+  videoName: string;
+  frame: LearnVideoKeyFrame;
+  url: string;
+}
+
+function captionSummary(captionStyle: NonNullable<LearnSession["styleDraft"]["captionStyle"]>): string {
+  const parts: string[] = [];
+  if (captionStyle.fontFamily) parts.push(captionStyle.fontFamily);
+  if (captionStyle.fontSize) parts.push(`${captionStyle.fontSize}px`);
+  if (captionStyle.uppercase) parts.push("Uppercase");
+  if (captionStyle.color) parts.push(captionStyle.color);
+  return parts.join(" · ") || "Custom captions";
+}
+
+function LearnStyleGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="learn-group" aria-label={title}>
+      <h3 className="learn-group-title">{title}</h3>
+      <ul className="learn-list">{children}</ul>
+    </section>
+  );
+}
+
+function LearnStyleRow({ icon, name, sub, removeLabel, disabled, onClick, onRemove }: {
+  icon: IconName;
+  name: string;
+  sub: ReactNode;
+  removeLabel: string;
+  disabled: boolean;
+  onClick?: () => void;
+  onRemove: () => void;
+}) {
+  const content = (
+    <>
+      <span className="learn-row-icon"><Icon name={icon} size={13} /></span>
+      <span className="learn-row-text">
+        <span className="learn-row-name">{name}</span>
+        <span className="learn-row-sub">{sub}</span>
+      </span>
+    </>
+  );
+  return (
+    <li className="learn-item-row">
+      {onClick
+        ? <button type="button" className="learn-row-main" onClick={onClick}>{content}</button>
+        : <div className="learn-row-main is-static">{content}</div>}
+      <button type="button" className="btn-icon learn-row-remove" aria-label={removeLabel} title="Remove" disabled={disabled} onClick={onRemove}>
+        <Icon name="x" size={12} />
+      </button>
+    </li>
+  );
+}
+
+export function LearnEditorPage() {
+  const learnEnabled = useUiStore(s => !!s.alphaFeatures.learnFromVideos);
+  const alphaLoaded = useUiStore(s => s.alphaFeaturesLoaded);
+
+  useEffect(() => {
+    if (learnEnabled || alphaLoaded) return;
+    let active = true;
+    void readSettings()
+      .then(({ settings }) => { if (active) useUiStore.getState().setAlphaFeatures(settings.alphaFeatures ?? {}); })
+      .catch(() => { if (active) useUiStore.setState({ alphaFeaturesLoaded: true }); });
+    return () => { active = false; };
+  }, [learnEnabled, alphaLoaded]);
+
+  if (!learnEnabled) {
+    if (!alphaLoaded) return <Loading label="Loading…" />;
+    return <Navigate to="/settings" replace />;
+  }
+  return <LearnEditorView />;
+}
+
+/** What is under way for a study: videos being copied in, and a message that waits for them or is on its way. */
+interface Underway {
+  /** Each ends with what went wrong with any video that couldn't be added. */
+  copies?: Promise<string | undefined>[];
+  sending?: boolean;
+  waiting?: AbortController;
+  /** What came of them, until the page shows it: the run the message started, and what went wrong. */
+  started?: Task;
+  error?: string;
+}
+
+// A copy from another drive can take minutes. The editor may leave the page and come back meanwhile, so every visit to the
+// study waits for what is under way and shows what came of it.
+const useUnderway = create<Record<string, Underway>>(() => ({}));
+const report = (id: string, news: Underway) => useUnderway.setState(all => ({ [id]: { ...all[id], ...news } }));
+const copiesOf = (id: string) => useUnderway.getState()[id]?.copies ?? [];
+
+async function copyIn(client: ScarletApi, id: string, items: Array<{ path: string; originalFor?: string }>) {
+  // One that can't be added holds none of the others back. Those that failed are named by what was wrong.
+  const failed = new Map<string, string[]>();
+  for (const item of items) {
+    try {
+      const { learnSession } = await trackSave(client.uploadLearnVideo(id, item));
+      useLearnStore.getState().apply(learnSession);
+    } catch (err) {
+      const why = errorMessage(err);
+      failed.set(why, [...failed.get(why) ?? [], fileBaseName(item.path)]);
+    }
+  }
+  if (failed.size) return [...failed].map(([why, names]) => items.length > 1 ? `${names.join(", ")}: ${why}` : why).join(" · ");
+}
+
+function LearnEditorView() {
+  const { learnId } = useParams();
+  const isNew = !learnId;
+  const readEditor = learnNavigation.useRead();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const storeSession = useLearnStore(s => (learnId ? s.sessions.find(item => item.id === learnId) : undefined));
+  const loadLibrary = useLearnStore(s => s.load);
+  const remove = useLearnStore(s => s.remove);
+
+  const [loaded, setLoaded] = useState<LearnSession | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const createdHere = useRef<string | undefined>(undefined);
+  const stillOpen = useStillOpen();
+  const consumedInitialFiles = useRef(false);
+  /** The new study on its way from the engine. */
+  const [making, setMaking] = useState<Promise<LearnSession | null>>();
+
+  const session = useLatestEditorRecord(isNew, storeSession, loaded, createdHere);
+  // The editor can rename what the study saved. Until the lists are read, the study's own name stands for both.
+  const styleName = useStyleGuidesStore(s => s.styleGuides.find(style => style.id === session?.styleGuideId)?.name) ?? session?.name;
+  const skillName = useSkillsStore(s => s.skills.find(skill => skill.id === session?.skillId)?.name) ?? session?.name;
+
+  const initialParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const [name, setName] = useState(() => storeSession?.name ?? "");
+  const [nameErr, setNameErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<"style" | "skill">(() => (initialParams.get("tab") === "skill" ? "skill" : "style"));
+  const [details, setDetails] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(() => initialParams.get("compare") === "1");
+  const [compareIdx, setCompareIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [selectedGraphic, setSelectedGraphic] = useState<StyleGuideGraphic | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Skill editor fields
+  const [skillDesc, setSkillDesc] = useState("");
+  const [skillInstructions, setSkillInstructions] = useState("");
+  const [skillDirty, setSkillDirty] = useState(false);
+  const skillRevision = useRef(0);
+  const pendingSkill = useRef<{ id: string; revision: number; saved: Promise<boolean> }>(undefined);
+  const markSkillDirty = () => {
+    skillRevision.current++;
+    setSkillDirty(true);
+    setSaveNotice(null);
+  };
+
+  // Chat state
+  const [edits, setEdits] = useState<Task[]>([]);
+  const [activeEvents, setActiveEvents] = useState<TaskEvent[]>([]);
+  const messageKey = (id?: string) => `scarlet.learnMessage.v1/${id ?? "new"}`;
+  const [ask] = useMessageDraft(messageKey(learnId));
+  const [sending, setSending] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [savingToLibrary, setSavingToLibrary] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [askErr, setAskErr] = useState<string | null>(null);
+
+  const threadRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
+  const { effective, unavailableReason } = useAgentAvailability();
+
+  const edit = edits.at(-1);
+  const setEdit = (task: Task) =>
+    setEdits(all => (all.some(t => t.id === task.id) ? all.map(t => (t.id === task.id ? task : t)) : [...all, task]));
+
+  const working = Boolean(edit && isActiveTask(edit.state));
+  const question = edit?.state === "waiting_for_user" ? edit.question : null;
+  const boxOff = !question && working;
+
+  useEffect(() => {
+    if (useLearnStore.getState().status === "idle") void loadLibrary();
+  }, [loadLibrary]);
+
+  useLayoutEffect(() => {
+    const revision = ++skillRevision.current;
+    setLoadError(null);
+    setSaveNotice(null);
+    const params = new URLSearchParams(location.search);
+    setTab(params.get("tab") === "skill" ? "skill" : "style");
+    setCompareOpen(params.get("compare") === "1");
+    if (createdHere.current !== learnId || isNew) setDetails(params.has("tab") || params.get("compare") === "1");
+    setCompareIdx(0);
+    setSelectedGraphic(null);
+    if (isNew) {
+      createdHere.current = undefined;
+      setLoaded(null);
+      setEdits([]);
+      setActiveEvents([]);
+      setName("");
+      setSkillDesc("");
+      setSkillInstructions("");
+      setSkillDirty(false);
+      setNameErr(null);
+      setAskErr(null);
+      return;
+    }
+    // The study made here is already on the page, with what was added or started since. The read that began with the
+    // route change can be older than that.
+    if (createdHere.current === learnId) return;
+    createdHere.current = undefined;
+    const cached = useLearnStore.getState().sessions.find(s => s.id === learnId);
+    setLoaded(null);
+    setEdits([]);
+    setActiveEvents([]);
+    setName(cached?.name ?? "");
+    setSkillDesc(cached?.skillDraft.description ?? "");
+    setSkillInstructions(cached?.skillDraft.instructions ?? "");
+    setSkillDirty(false);
+    setNameErr(null);
+    setAskErr(null);
+    return readEditor(learnId, loadAttempt, res => {
+      setLoaded(res.learnSession);
+      setName(res.learnSession.name);
+      if (revision === skillRevision.current) {
+        setSkillDesc(res.learnSession.skillDraft.description);
+        setSkillInstructions(res.learnSession.skillDraft.instructions);
+      }
+      setEdits(res.edits ?? []);
+      useLearnStore.getState().apply(res.learnSession);
+    }, err => setLoadError(errorMessage(err)));
+  }, [learnId, isNew, loadAttempt]);
+
+  // Sync draft updates arriving from the agent via WS when the editor hasn't locally modified Skill text.
+  useEffect(() => {
+    if (!session) return;
+    if (!skillDirty) {
+      setSkillDesc(session.skillDraft.description);
+      setSkillInstructions(session.skillDraft.instructions);
+    }
+    if (!name && session.name) setName(session.name);
+  }, [session?.updatedAt]);
+
+  // Poll active learn_from_video task until it finishes and refresh session state.
+  const editId = edit?.id;
+  const activeLearnId = learnId ?? createdHere.current;
+  useEffect(() => {
+    if (!working || !editId || !activeLearnId) return;
+    let gone = false;
+    let refreshMisses = 0;
+    const timer = window.setInterval(() => {
+      void computerApi().task(editId, "all").then(async ({ task, events }) => {
+        if (gone) return;
+        setActiveEvents(events);
+        if (isActiveTask(task.state)) {
+          refreshMisses = 0;
+          setEdit(task);
+          return;
+        }
+        const refreshed = await computerApi().learnSession(activeLearnId).catch(() => null);
+        if (gone) return;
+        if (refreshed) {
+          setLoaded(refreshed.learnSession);
+          useLearnStore.getState().apply(refreshed.learnSession);
+          setEdits(refreshed.edits ?? []);
+          if (!skillDirty) {
+            setSkillDesc(refreshed.learnSession.skillDraft.description);
+            setSkillInstructions(refreshed.learnSession.skillDraft.instructions);
+          }
+          if (refreshed.learnSession.name) setName(refreshed.learnSession.name);
+        } else if (++refreshMisses < 15) {
+          // Keep polling if the session refresh hit a brief engine restart right as the task finished.
+          return;
+        } else {
+          setEdit(task);
+        }
+        setActiveEvents([]);
+        window.clearInterval(timer);
+      }).catch(() => { /* Retry on next tick. */ });
+    }, 1000);
+    return () => { gone = true; window.clearInterval(timer); };
+  }, [working, editId, activeLearnId, skillDirty]);
+
+  const underway = useUnderway(s => (activeLearnId ? s[activeLearnId] : undefined));
+  const busy = sending || !!underway?.sending;
+  const copying = Boolean(making || underway?.copies?.length);
+  const showDetails = details || !!question;
+  // Any visit shows what came of a message or a copy, once it has read the study.
+  useLayoutEffect(() => {
+    if (!activeLearnId || loaded?.id !== activeLearnId || !(underway?.started || underway?.error)) return;
+    const { started, error } = underway;
+    if (started) setEdits(all => (all.some(t => t.id === started.id) ? all : [...all, started]));
+    if (error) setAskErr(error);
+    report(activeLearnId, { started: undefined, error: undefined });
+  }, [underway, activeLearnId, loaded?.id]);
+
+  useOnReconnect(Boolean(loadError) && !isNew, () => setLoadAttempt(n => n + 1));
+
+  // Poll while any reference video is still preparing (in case WS reconnects).
+  const hasPreparingVideo = Boolean(session?.videos.some(v => v.status === "preparing"));
+  useEffect(() => {
+    if (!hasPreparingVideo || !activeLearnId || busy) return;
+    let gone = false;
+    const timer = window.setInterval(() => {
+      void computerApi().learnSession(activeLearnId).then(res => {
+        if (gone) return;
+        setLoaded(res.learnSession);
+        useLearnStore.getState().apply(res.learnSession);
+      }).catch(() => { /* Retry on next tick. */ });
+    }, 1500);
+    return () => { gone = true; window.clearInterval(timer); };
+  }, [hasPreparingVideo, activeLearnId, busy]);
+
+  useLayoutEffect(() => {
+    if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
+  }, [edits.length, edit?.state, activeEvents.length, showDetails]);
+
+  const makeSession = async (): Promise<LearnSession | null> => {
+    try {
+      const created = await useLearnStore.getState().create({ name: learnStudyName(name) });
+      createdHere.current = created.id;
+      moveMessageDraft(messageKey(learnId), messageKey(created.id));
+      setLoaded(created);
+      setName(created.name);
+      if (stillOpen.current) navigate(`/settings/learn/${created.id}`, { replace: true });
+      return created;
+    } catch (err) {
+      setAskErr(errorMessage(err));
+      return null;
+    } finally {
+      setMaking(undefined);
+    }
+  };
+
+  /** The study on the page. Videos and a message that come while a new one is being made all wait for that one. */
+  const ensureSession = () => {
+    if (session) return Promise.resolve(session);
+    const made = making ?? makeSession();
+    setMaking(made);
+    return made;
+  };
+
+  const handleIncomingFiles = async (items: Array<{ path: string; originalFor?: string }>) => {
+    if (!items.length || working || busy || savingToLibrary || removing) return;
+    setSaveNotice(null);
+    // Still this computer once the editor has left Settings for a project on another one.
+    const client = computerApi();
+    setAskErr(null);
+    const target = await ensureSession();
+    if (!target) return;
+    const { id } = target;
+    const copy: Promise<string | undefined> = copyIn(client, id, items).then(error => {
+      report(id, { copies: copiesOf(id).filter(c => c !== copy), ...(error && { error }) });
+      return error;
+    });
+    report(id, { copies: [...copiesOf(id), copy] });
+    // Only the drop or picker starts a study. Reopening a study never starts another run.
+    if (!showDetails) void send("", target);
+  };
+
+  // Pick up videos dropped onto Settings -> Learn page before opening /settings/learn/new.
+  useEffect(() => {
+    const initial = (location.state as LearnLocationState | null)?.initialFiles;
+    if (isNew && initial?.length && !consumedInitialFiles.current) {
+      consumedInitialFiles.current = true;
+      void handleIncomingFiles(initial);
+    }
+  }, [isNew, location.state]);
+
+  // A study takes no video while Scarlet works on it, so the page doesn't offer to.
+  const { over: dropping, dropProps } = useFileDropTarget(
+    paths => void handleIncomingFiles(paths.map(path => ({ path }))),
+    !working && !busy && !savingToLibrary && !removing,
+  );
+
+  const pickVideos = async (finished?: LearnVideo) => {
+    try {
+      if (finished) {
+        const path = await desktop.pickFile(`Original for ${finished.name}`);
+        if (path) await handleIncomingFiles([{ path, originalFor: finished.id }]);
+      } else {
+        const paths = await desktop.pickFiles();
+        await handleIncomingFiles([...new Set(paths)].map(path => ({ path })));
+      }
+    } catch (err) {
+      setAskErr(errorMessage(err));
+    }
+  };
+
+  const commitName = async () => {
+    if (!session) return;
+    const raw = name.trim();
+    const clean = raw ? learnStudyName(raw) : "";
+    if (raw && !clean) {
+      setNameErr("Use letters, numbers, and hyphens.");
+      return;
+    }
+    setName(clean);
+    setNameErr(null);
+    if (clean === session.name) return;
+    try {
+      const updated = await useLearnStore.getState().update(session.id, { name: clean });
+      setLoaded(updated);
+    } catch (err) {
+      setNameErr(errorMessage(err));
+    }
+  };
+
+  const commitSkillDraft = async () => {
+    if (!session || !skillDirty) return true;
+    const { id } = session;
+    const revision = skillRevision.current;
+    const prior = pendingSkill.current;
+    // Blur and Save can submit the same text. Serialize newer drafts behind older writes.
+    if (prior?.id === id && prior.revision === revision) return prior.saved;
+    const saved = (async () => {
+      if (prior?.id === id) await prior.saved;
+      try {
+        const updated = await useLearnStore.getState().update(id, {
+          skillDraft: { description: skillDesc, instructions: skillInstructions },
+        });
+        if (revision !== skillRevision.current) return false;
+        setLoaded(updated);
+        setSkillDirty(false);
+        return true;
+      } catch (err) {
+        if (revision === skillRevision.current) setAskErr(errorMessage(err));
+        return false;
+      }
+    })();
+    pendingSkill.current = { id, revision, saved };
+    try {
+      return await saved;
+    } finally {
+      if (pendingSkill.current?.saved === saved) pendingSkill.current = undefined;
+    }
+  };
+
+  const removeVideo = async (video: LearnVideo) => {
+    if (!session || working || busy || removing) return;
+    setSaveNotice(null);
+    setRemoving(true);
+    setAskErr(null);
+    try {
+      const { learnSession } = await computerApi().deleteLearnVideo(session.id, video.id);
+      setLoaded(learnSession);
+      useLearnStore.getState().apply(learnSession);
+    } catch (err) {
+      setAskErr(errorMessage(err));
+    }
+    setRemoving(false);
+  };
+
+  const removeStylePart = async (patch: UpdateLearnStyleDraftRequest) => {
+    // A removal saves the whole list it is in, so one made before the last is saved would bring that item back.
+    if (!session || working || removing) return;
+    setRemoving(true);
+    setSaveNotice(null);
+    setAskErr(null);
+    try {
+      const updated = await useLearnStore.getState().update(session.id, { styleDraft: patch });
+      setLoaded(updated);
+    } catch (err) {
+      setAskErr(errorMessage(err));
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const send = async (override?: string, automatic?: LearnSession) => {
+    if (busy || boxOff || savingToLibrary || removing) return;
+    const raw = (override ?? ask).trim();
+    if (question && edit) {
+      if (!raw) return;
+      setSending(true);
+      setAskErr(null);
+      try {
+        const { task } = await trackSave(computerApi().answerTask(edit.id, raw));
+        setEdit(task);
+        if (!override) clearSentDraft(messageKey(learnId), ask);
+      } catch (err) {
+        setAskErr(errorMessage(err));
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    const { urls, remainingText } = extractUrlsFromMessage(raw);
+    const hasVideos = Boolean(automatic || (session?.videos.length ?? 0) > 0 || urls.length > 0 || making || underway?.copies?.length);
+    if (!remainingText && !hasVideos) return;
+    if (!effective) {
+      setAskErr(unavailableReason ?? "Connect a model in Settings → Providers to study videos.");
+      return;
+    }
+
+    const client = computerApi();
+    setAskErr(null);
+    setSaveNotice(null);
+    if (!automatic) setSending(true);
+    const target = automatic ?? await ensureSession();
+    if (!automatic) setSending(false);
+    if (!target) return;
+    // The editor may leave the page from here on, so what comes of the message is kept with the study.
+    const { id } = target;
+    if (useUnderway.getState()[id]?.sending) return;
+    const waiting = new AbortController();
+    report(id, { sending: true, waiting });
+    try {
+      let latest = target;
+      // Videos still being copied in go with the message. One that can't be added stops it, and the words stay in the box.
+      while (copiesOf(id).length) {
+        const failed = (await Promise.all(copiesOf(id))).filter(Boolean);
+        if (failed.length) throw new Error(failed.join(" · "));
+        latest = (await client.learnSession(id)).learnSession;
+      }
+      for (const url of urls) {
+        const res = await trackSave(client.addLearnVideoUrl(id, { url }));
+        latest = res.learnSession;
+        useLearnStore.getState().apply(latest);
+      }
+      // Large recordings and links can take time. Keep this wait with the copy, even across navigation.
+      while (latest.videos.some(v => v.status === "preparing") && !waiting.signal.aborted) {
+        await new Promise(resolve => window.setTimeout(resolve, 1500));
+        if (waiting.signal.aborted) return;
+        latest = (await client.learnSession(id)).learnSession;
+        useLearnStore.getState().apply(latest);
+      }
+      if (waiting.signal.aborted) return;
+      const failed = latest.videos.find(v => v.status === "failed");
+      if (failed) throw new Error(`${failed.name} · ${failed.error || "Couldn’t read video"}. Remove it to continue.`);
+      report(id, { waiting: undefined });
+      const { task } = await trackSave(client.runLearn(id, {
+        prompt: remainingText,
+        videoIds: latest.videos.map(v => v.id),
+        agent: effective.agent,
+        model: effective.model,
+        effort: effective.effort,
+        serviceTier: effective.serviceTier,
+      }));
+      report(id, { started: task });
+      if (override === undefined) clearSentDraft(messageKey(id), ask);
+    } catch (err) {
+      report(id, { error: errorMessage(err) });
+    } finally {
+      report(id, { sending: false, waiting: undefined });
+    }
+  };
+
+  const stop = () => {
+    if (underway?.waiting) underway.waiting.abort();
+    else if (edit && working) void computerApi().cancelTask(edit.id).then(({ task }) => setEdit(task)).catch(err => setAskErr(errorMessage(err)));
+  };
+
+  const saveToLibrary = async () => {
+    if (!session || savingToLibrary || working) return;
+    setSavingToLibrary(true);
+    setAskErr(null);
+    setNameErr(null);
+    setSaveNotice(null);
+    try {
+      if (skillDirty && !await commitSkillDraft()) return;
+      const raw = name.trim();
+      const slug = raw ? learnStudyName(raw) : "";
+      if (raw && !slug) {
+        setNameErr("Use lowercase letters, numbers, and hyphens.");
+        return;
+      }
+      const res = await trackSave(computerApi().saveLearnToLibrary(session.id, slug ? { name: slug } : {}));
+      setLoaded(res.learnSession);
+      setName(res.learnSession.name);
+      useLearnStore.getState().apply(res.learnSession);
+      useStyleGuidesStore.getState().apply(res.styleGuide);
+      useSkillsStore.getState().apply(res.skill);
+      setSaveNotice(`Saved @${res.styleGuide.name} and /${res.skill.name}`);
+    } catch (err) {
+      setAskErr(errorMessage(err));
+    } finally {
+      setSavingToLibrary(false);
+    }
+  };
+
+  const compareFrames = useMemo<CompareFrame[]>(() => {
+    if (!session) return [];
+    const list: CompareFrame[] = [];
+    for (const v of session.videos) {
+      for (const frame of v.keyFrames) {
+        list.push({
+          videoId: v.id,
+          videoName: v.name,
+          frame,
+          url: computerApi().learnVideoKeyFrameUrl(session.id, v.id, frame.id, v.posterUpdatedAt),
+        });
+      }
+    }
+    return list;
+  }, [session]);
+
+  useEffect(() => {
+    if (compareIdx >= compareFrames.length) setCompareIdx(0);
+  }, [compareFrames.length, compareIdx]);
+
+  useEscapeToLeave(() => {
+    if (lightboxOpen) { setLightboxOpen(false); return; }
+    if (selectedGraphic) { setSelectedGraphic(null); return; }
+    if (showDetails && compareOpen) { setCompareOpen(false); return; }
+    if (showDetails && ask.trim()) { (sendButton.current ?? boxRef.current)?.focus(); return; }
+    navigate("/settings/learn");
+  });
+
+  const back = (
+    <Link className="btn-quiet" to="/settings/learn" aria-label="Back to Learn" aria-keyshortcuts="Escape" title="Back to Learn (Esc)">
+      ← Learn
+    </Link>
+  );
+
+  if (loadError || (!isNew && !session)) {
+    return <EditorLoadState back={back} drag="deep" error={loadError} errorTitle="Couldn’t load study" loadingLabel="Loading study…" onRetry={() => setLoadAttempt(n => n + 1)} />;
+  }
+
+  const hasDraft = Boolean(session && hasLearnDraftContent(session));
+  const readyVideos = session?.videos.filter(v => !v.originalFor && v.status === "ready") ?? [];
+  const preparingVideos = session?.videos.filter(v => v.status === "preparing") ?? [];
+  const previewUrl = session?.styleDraft.preview
+    ? computerApi().learnPreviewUrl(session.id, session.styleDraft.preview.updatedAt)
+    : undefined;
+  const canCompare = Boolean(compareFrames.length > 0 && hasDraft);
+  const activeCompareFrame = compareFrames[compareIdx] ?? compareFrames[0];
+  const canSend = Boolean(ask.trim() || (!question && (session?.videos.length ?? 0) > 0 && (edits.length === 0 || session?.needsStudy)));
+  const styleDraft = session?.styleDraft;
+  const stopped = edit?.state === "failed" || edit?.state === "cancelled";
+  const count = session?.videos.filter(v => !v.originalFor).length ?? 0;
+  const studying = count > 1 ? `Studying ${count} videos together…` : "Studying video…";
+  const pending = copying ? "Adding videos…" : hasPreparingVideo ? "Preparing videos…"
+    : busy || working ? (activeEvents.length ? taskActivityLabel(activeEvents.at(-1)!) : null) || studying : undefined;
+  const saved = !!saveNotice && !skillDirty && !showDetails;
+  const locked = working || busy || savingToLibrary || removing || copying;
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="skill-editor-toolbar" data-tauri-drag-region="deep">
+        {back}
+        {(showDetails || session) && <input
+          id="learn-name"
+          className="skill-name"
+          aria-label="Study name"
+          aria-invalid={nameErr ? true : undefined}
+          value={name}
+          disabled={working || savingToLibrary}
+          placeholder="Untitled"
+          spellCheck={false}
+          style={{ width: `calc(${nameFieldWidth(name, 8)}ch + 16px)` }}
+          onChange={e => { setNameErr(null); setSaveNotice(null); setName(e.target.value); }}
+          data-save-on-blur="" onBlur={() => void commitName()}
+          onKeyDown={e => {
+            if (isComposing(e)) return;
+            if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
+          }}
+        />}
+        {nameErr && <span role="alert" className="text-bad text-[12px]">{nameErr}</span>}
+        {showDetails && session?.styleGuideId && session.skillId && session.name && !saveNotice && (
+          <span className="learn-saved-links">
+            <Link to={`/settings/styles/${session.styleGuideId}`} className="simple-link learn-saved-link" title={`@${styleName}`}>@{styleName}</Link>
+            <span className="text-dim shrink-0">·</span>
+            <Link to={`/settings/skills/${session.skillId}`} className="simple-link learn-saved-link" title={`/${skillName}`}>/{skillName}</Link>
+          </span>
+        )}
+        {showDetails && saveNotice && <span role="status" className="text-[12px] text-muted">{saveNotice}</span>}
+        <div className="flex-1" />
+        {(showDetails || session || ask) && !question && (
+          <button type="button" className="btn-quiet" onClick={() => setDetails(!details)}>
+            {showDetails ? "Overview" : "Details"}
+          </button>
+        )}
+        <AgentChip direction="down" variant="icon" />
+        {showDetails && session && (
+          <button
+            type="button"
+            className="btn-quiet hover:text-bad"
+            disabled={locked}
+            title={working ? "Wait for Scarlet to finish studying." : undefined}
+            onClick={() => setConfirmDelete(true)}
+          >
+            Delete
+          </button>
+        )}
+        {saved ? <span role="status" className="text-muted text-[13px]">✓ Saved</span> : (hasDraft || showDetails) && <button
+          type="button"
+          className="btn-primary"
+          disabled={!hasDraft || locked || !!session?.needsStudy || hasPreparingVideo || (stopped && !showDetails)}
+          onClick={() => void saveToLibrary()}
+        >
+          {savingToLibrary && <Spinner className="size-3" />}
+          {session?.savedAt ? "Update" : "Save"}
+        </button>}
+        <WindowActions inSettings />
+      </div>
+
+      <div {...dropProps} className="skill-editor-body relative">
+        {!showDetails ? (
+          <LearnOverview
+            session={session}
+            saved={saved}
+            pending={pending}
+            error={askErr || (edit?.state === "failed" && edit.error ? chatFailure(edit.error) : null)}
+            stopped={stopped}
+            disabled={locked}
+            onChoose={video => void pickVideos(video)}
+            onRemove={video => void removeVideo(video)}
+            onStudy={() => void send("")}
+            onStop={working || underway?.waiting ? stop : undefined}
+            onDetails={() => setDetails(true)}
+          />
+        ) : (
+        <>
+        {/* Left pane: calm chat */}
+        <aside className="skill-chat learn-chat" aria-label="Learn chat">
+          <div className="learn-chat-scroll" ref={threadRef}>
+            {session && session.videos.length > 0 && (
+              <div className="learn-video-strip" aria-label="Reference videos">
+                {session.videos.map(v => {
+                  const poster = v.posterUpdatedAt
+                    ? computerApi().learnVideoPosterUrl(session.id, v.id, v.posterUpdatedAt)
+                    : undefined;
+                  return (
+                    <div key={v.id} className={`learn-video-chip${v.status === "failed" ? " is-failed" : ""}`}>
+                      <span className="learn-video-thumb">
+                        {poster ? (
+                          <img src={poster} alt="" />
+                        ) : v.status === "preparing" ? (
+                          <Spinner className="size-3" />
+                        ) : (
+                          <Icon name="film" size={12} />
+                        )}
+                      </span>
+                      <span className="learn-video-meta">
+                        <span className="learn-video-name" title={v.name}>{v.originalFor ? "Original · " : ""}{v.name}</span>
+                        <span className="learn-video-sub">
+                          {v.status === "preparing"
+                            ? "Preparing…"
+                            : v.status === "failed"
+                              ? (v.error || "Couldn’t read video")
+                              : v.duration !== undefined
+                                ? clock(v.duration)
+                                : "Ready"}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="learn-video-remove"
+                        aria-label={`Remove ${v.name}`}
+                        title="Remove video"
+                        disabled={locked}
+                        onClick={() => void removeVideo(v)}
+                      >
+                        <Icon name="x" size={11} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!isNew && !loaded ? <Loading label="Loading conversation…" /> : edits.length === 0 && (
+              <div className="learn-chat-empty">
+                <p>
+                  Drop finished videos or paste a link. Add instructions here, then send to start studying.
+                </p>
+              </div>
+            )}
+
+            {edits.map(e => {
+              const asking = e.state === "waiting_for_user";
+              const active = isActiveTask(e.state);
+              const standing = e.state === "cancelled"
+                ? "Stopped"
+                : e.state === "failed"
+                  ? "Couldn’t finish"
+                  : null;
+              const lastEv = active ? activeEvents.at(-1) : undefined;
+              const liveActivity = lastEv ? taskActivityLabel(lastEv) : "Studying videos…";
+              return (
+                <div key={e.id} className="learn-turn">
+                  <div className="learn-user-row">
+                    <div className="learn-user-bubble">{e.instruction}</div>
+                    {standing && <span className="learn-turn-state">{standing}</span>}
+                    {active && (
+                      <button
+                        type="button"
+                        className="simple-link learn-turn-stop"
+                        onClick={stop}
+                      >
+                        Stop
+                      </button>
+                    )}
+                  </div>
+                  {asking ? (
+                    <div className="learn-reply" data-state="asking">
+                      <p className="learn-reply-text">
+                        {e.question}
+                      </p>
+                      <QuestionChoices choices={e.questionChoices} onChoose={choice => void send(choice)} />
+                    </div>
+                  ) : active ? (
+                    <div className="learn-reply" data-state="working" aria-busy>
+                      <span role="status" className="working-text">{liveActivity || "Studying videos…"}</span>
+                    </div>
+                  ) : e.state === "done" ? (
+                    <div className="learn-reply" data-state="done">
+                      <Said full className="learn-reply-text" text={e.summary?.trim() || "Updated your Style and Skill."} />
+                    </div>
+                  ) : e.state === "failed" && e.error ? (
+                    <div className="learn-reply" data-state="failed">
+                      <p className="learn-reply-text text-bad">{chatFailure(e.error)}</p>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="composer-dock">
+            <InlineError>{askErr}</InlineError>
+            {underway?.waiting && <button type="button" className="simple-link" onClick={stop}>Stop</button>}
+            <div className="composer-input">
+              <SettingsPrompt key={messageKey(learnId)} draftKey={messageKey(learnId)} inputRef={boxRef} sendButton={sendButton}
+                label="Paste a link or ask Scarlet to tweak anything" placeholder="Paste a link or ask Scarlet to tweak anything…"
+                attachmentIds={session?.videos.map(video => video.id)} busy={busy || savingToLibrary || removing} spinning={!!(busy || making || underway?.copies?.length)}
+                edit={edit} disabled={boxOff} canSend={canSend}
+                clearError={() => setAskErr(null)} onSend={send}
+              >
+                <button
+                  type="button"
+                  className="btn-icon shrink-0 text-muted hover:text-fg"
+                  aria-label="Add reference video"
+                  title="Add reference video"
+                  disabled={working || busy}
+                  onClick={() => void pickVideos()}
+                >
+                  <Icon name="paperclip" size={14} />
+                </button>
+              </SettingsPrompt>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right pane: empty drop canvas before studying -> 2 tabs (Style | Skill) + quiet Compare once ready */}
+        <main className="style-guide-preview-pane learn-stage-pane" aria-label="Learned Style and Skill">
+          {!hasDraft ? (
+            <div className="learn-empty-canvas">
+              <div className="learn-empty-inner">
+                {!working && (
+                  <>
+                    <span className="learn-empty-icon"><Icon name="upload" size={20} /></span>
+                    <h2>Drop videos anywhere</h2>
+                    <p>
+                      Or paste a YouTube link in chat. Adding 2–3 videos helps Scarlet spot the consistent style.
+                    </p>
+                  </>
+                )}
+                {preparingVideos.length > 0 && (
+                  <p className="learn-empty-status" role="status">
+                    <Spinner className="size-3" /> Preparing {preparingVideos.length} {preparingVideos.length === 1 ? "video" : "videos"}…
+                  </p>
+                )}
+                {readyVideos.length > 0 && !working && (
+                  <button
+                    type="button"
+                    className="btn-primary mt-2"
+                    disabled={busy}
+                    onClick={() => void send()}
+                  >
+                    Study {readyVideos.length === 1 ? "video" : `${readyVideos.length} videos`}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="learn-stage">
+              <div className="learn-stage-bar">
+                <div className="learn-tabs" role="tablist" aria-label="Learned output">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "style"}
+                    className={`learn-tab${tab === "style" ? " is-active" : ""}`}
+                    onClick={() => setTab("style")}
+                  >
+                    Style
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === "skill"}
+                    className={`learn-tab${tab === "skill" ? " is-active" : ""}`}
+                    onClick={() => setTab("skill")}
+                  >
+                    Skill
+                  </button>
+                </div>
+                {tab === "style" && canCompare && (
+                  <button
+                    type="button"
+                    className={`btn-quiet learn-compare-btn${compareOpen ? " is-active" : ""}`}
+                    aria-pressed={compareOpen}
+                    onClick={() => setCompareOpen(v => !v)}
+                  >
+                    <Icon name="compare" size={13} /> Compare
+                  </button>
+                )}
+              </div>
+
+              {tab === "style" && styleDraft && (
+                <div className="learn-style-body">
+                  {compareOpen && activeCompareFrame ? (
+                    <div className="learn-compare-grid" aria-label="Reference versus recreated Style">
+                      <div className="learn-compare-col">
+                        <div className="learn-compare-head">
+                          <span className="min-w-0 truncate" title={`Reference · ${activeCompareFrame.frame.label || clock(activeCompareFrame.frame.time)}`}>Reference · {activeCompareFrame.frame.label || clock(activeCompareFrame.frame.time)}</span>
+                          {compareFrames.length > 1 && (
+                            <span className="learn-compare-nav">
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                aria-label="Previous reference frame"
+                                onClick={() => setCompareIdx(i => (i - 1 + compareFrames.length) % compareFrames.length)}
+                              >
+                                ‹
+                              </button>
+                              <span className="learn-compare-count">{compareIdx + 1} / {compareFrames.length}</span>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                aria-label="Next reference frame"
+                                onClick={() => setCompareIdx(i => (i + 1) % compareFrames.length)}
+                              >
+                                ›
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                        <div className="learn-compare-frame">
+                          <img src={activeCompareFrame.url} alt={`Reference frame from ${activeCompareFrame.videoName}`} />
+                        </div>
+                      </div>
+                      <div className="learn-compare-col">
+                        <div className="learn-compare-head">
+                          <span className="shrink-0 whitespace-nowrap">Recreated Style</span>
+                          <span className="text-dim min-w-0 truncate" title={name ? `@${name}` : "Draft"}>{name ? `@${name}` : "Draft"}</span>
+                        </div>
+                        <div className="learn-compare-frame">
+                          {previewUrl ? (
+                            <img src={previewUrl} alt={`Recreated style preview for ${name || "study"}`} />
+                          ) : (
+                            <span className="learn-compare-empty">No preview rendered yet</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : previewUrl ? (
+                    <button
+                      type="button"
+                      className="learn-preview-frame"
+                      onClick={() => setLightboxOpen(true)}
+                      title="Click to inspect full size"
+                    >
+                      <img src={previewUrl} alt={`Style preview for ${name || "study"}`} />
+                    </button>
+                  ) : null}
+
+                  <div className="learn-style-rows">
+                    {styleDraft.graphics.length > 0 && (
+                      <LearnStyleGroup title="Graphics">
+                        {styleDraft.graphics.map(g => (
+                          <LearnStyleRow
+                            key={g.id}
+                            icon="image"
+                            name={g.name}
+                            sub={g.placement || g.usageRule || g.kind}
+                            removeLabel={`Remove ${g.name}`}
+                            disabled={working || removing}
+                            onClick={() => setSelectedGraphic(g)}
+                            onRemove={() => void removeStylePart({ graphics: styleDraft.graphics.filter(item => item.id !== g.id) })}
+                          />
+                        ))}
+                      </LearnStyleGroup>
+                    )}
+
+                    {styleDraft.captionStyle && Object.keys(styleDraft.captionStyle).length > 0 && (
+                      <LearnStyleGroup title="Captions">
+                        <LearnStyleRow
+                          icon="captions"
+                          name="Caption style"
+                          sub={captionSummary(styleDraft.captionStyle)}
+                          removeLabel="Remove caption style"
+                          disabled={working || removing}
+                          onRemove={() => void removeStylePart({ captionStyle: null })}
+                        />
+                      </LearnStyleGroup>
+                    )}
+
+                    {styleDraft.transitions.length > 0 && (
+                      <LearnStyleGroup title="Transitions">
+                        {styleDraft.transitions.map(t => (
+                          <LearnStyleRow
+                            key={t.id}
+                            icon="transitions"
+                            name={t.name}
+                            sub={`${t.type} · ${t.duration}s${t.usageRule ? ` · ${t.usageRule}` : ""}`}
+                            removeLabel={`Remove ${t.name}`}
+                            disabled={working || removing}
+                            onRemove={() => void removeStylePart({ transitions: styleDraft.transitions.filter(item => item.id !== t.id) })}
+                          />
+                        ))}
+                      </LearnStyleGroup>
+                    )}
+
+                    {styleDraft.sounds.length > 0 && (
+                      <LearnStyleGroup title="Sounds">
+                        {styleDraft.sounds.map(s => (
+                          <LearnStyleRow
+                            key={s.id}
+                            icon="audio"
+                            name={s.name}
+                            sub={`${levelDb(s.volumeDb)}${s.usageRule ? ` · ${s.usageRule}` : ""}`}
+                            removeLabel={`Remove ${s.name}`}
+                            disabled={working || removing}
+                            onRemove={() => void removeStylePart({ sounds: styleDraft.sounds.filter(item => item.id !== s.id) })}
+                          />
+                        ))}
+                      </LearnStyleGroup>
+                    )}
+
+                    {styleDraft.colorLook && (
+                      <LearnStyleGroup title="Color look">
+                        <LearnStyleRow
+                          icon="bulb"
+                          name={styleDraft.colorLook.name}
+                          sub={styleDraft.colorLook.notes || "Camera color adjustments"}
+                          removeLabel="Remove color look"
+                          disabled={working || removing}
+                          onRemove={() => void removeStylePart({ colorLook: null })}
+                        />
+                      </LearnStyleGroup>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {tab === "skill" && (
+                <div className="learn-skill-body">
+                  <div className="learn-skill-linked">
+                    Uses linked style <span className="font-mono text-fg">@{name || "your-style"}</span>
+                  </div>
+                  <label className="learn-skill-label" htmlFor="learn-skill-desc">Summary</label>
+                  <input
+                    id="learn-skill-desc"
+                    className="field learn-skill-desc"
+                    value={skillDesc}
+                    maxLength={500}
+                    disabled={locked}
+                    placeholder="One line describing when to use this skill…"
+                    onChange={e => { setSkillDesc(e.target.value); markSkillDirty(); }}
+                    data-save-on-blur="" onBlur={() => void commitSkillDraft()}
+                  />
+                  <label className="learn-skill-label mt-4" htmlFor="learn-skill-body">Instructions</label>
+                  <textarea
+                    id="learn-skill-body"
+                    className="field learn-skill-textarea"
+                    value={skillInstructions}
+                    maxLength={50_000}
+                    disabled={locked}
+                    placeholder="Pacing, structure, framing, and audio instructions…"
+                    onChange={e => { setSkillInstructions(e.target.value); markSkillDirty(); }}
+                    data-save-on-blur="" onBlur={() => void commitSkillDraft()}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+        </>
+        )}
+
+        {dropping && (
+          <div className="sg-drop-overlay" aria-hidden="true">
+            Drop videos to add to this study
+          </div>
+        )}
+      </div>
+
+      <Modal open={lightboxOpen && Boolean(previewUrl)} onClose={() => setLightboxOpen(false)} title={name ? `@${name}` : "Style preview"} width={1080}>
+        {previewUrl && (
+          <div className="style-guide-lightbox">
+            <img src={previewUrl} alt={`Full size preview for ${name || "study"}`} />
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(selectedGraphic)} onClose={() => setSelectedGraphic(null)} title={selectedGraphic?.name ?? "Graphic"} width={720}>
+        {selectedGraphic && (
+          <div className="space-y-3">
+            {selectedGraphic.placement && <p className="text-[12.5px] text-muted">{selectedGraphic.placement}</p>}
+            {selectedGraphic.usageRule && <p className="text-[13px] text-fg">{selectedGraphic.usageRule}</p>}
+            {session && selectedGraphic.html && (
+              <div className="learn-graphic-modal-preview">
+                <img
+                  src={computerApi().learnGraphicThumbnailUrl(session.id, selectedGraphic.id, session.updatedAt)}
+                  alt={selectedGraphic.name}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title={`Delete study “${session?.name || "Untitled"}”?`}
+        body="Removes the reference videos and draft from Learn. Any Style or Skill you already saved stays in your library."
+        confirmLabel="Delete"
+        danger
+        onConfirm={async () => {
+          if (!session) return;
+          await remove(session.id);
+          navigate("/settings/learn");
+        }}
+      />
+    </div>
+  );
+}

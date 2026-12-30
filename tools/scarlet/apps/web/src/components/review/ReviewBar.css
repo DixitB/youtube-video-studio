@@ -1,0 +1,182 @@
+.review-bar {
+  --review-red: #d96464;
+  --review-asset: #5fb88c;
+  position: relative;
+  height: var(--monitor-review-height, 64px);
+  container-type: inline-size;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  font: 12px/17px var(--font-time);
+  font-variant-numeric: tabular-nums;
+}
+.review-bar-slider {
+  height: 34px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.review-bar-slider[data-actionable] { cursor: pointer; }
+.review-bar-track { position: relative; height: 100%; pointer-events: none; }
+.review-bar-progress, .review-bar-progress > span {
+  position: absolute;
+  inset: 18px 0 auto;
+  height: 3px;
+  border-radius: 1.5px;
+  background: #e4e4e4;
+}
+.review-bar-progress > span { top: 0; transform-origin: left; background: #eee; }
+.review-bar:not([data-basic]) .review-bar-progress > span { display: none; }
+.review-bar-dot {
+  position: absolute;
+  top: 18px;
+  height: 3px;
+  background: var(--review-red);
+}
+.review-bar-dot::before, .review-bar-dot[data-kind="edit"]::after {
+  content: "";
+  position: absolute;
+  top: -2.5px;
+  left: -0.75px;
+  width: 1.5px;
+  height: 8px;
+  border-radius: 0.75px;
+  background: inherit;
+}
+.review-bar-dot[data-kind="edit"]::before, .review-bar-dot[data-kind="edit"]::after {
+  top: -1.5px;
+  height: 6px;
+}
+.review-bar-dot[data-kind="edit"]::after { left: auto; right: -0.75px; }
+.review-bar-dot[data-hide-start]::before, .review-bar-dot[data-hide-end]::after { display: none; }
+.review-bar-dot[data-kind="cut"][data-grouped]::before {
+  left: -2.25px;
+  width: 4.5px;
+  box-sizing: border-box;
+  border-inline: 1.5px solid var(--review-red);
+  border-radius: 0.5px;
+  background: transparent;
+}
+.review-bar-asset {
+  position: absolute;
+  top: 9px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--review-asset);
+  opacity: 0.85;
+}
+.review-bar:not([data-graphics]) .review-bar-asset { opacity: 0; }
+.review-bar-head { position: absolute; inset: 0; }
+.review-bar-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 19.5px;
+  translate: 0 -50%;
+  transform: translate3d(clamp(0px, var(--position) - 50%, 100cqw - 100%), 0, 0);
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1.5px #0b0b0b;
+}
+.review-bar-cursor {
+  position: absolute;
+  top: 11px;
+  height: 17px;
+  width: 1px;
+  background: #eee;
+  box-shadow: 0 0 0 1px #0005;
+}
+.review-bar-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  color: #aaa;
+  white-space: nowrap;
+}
+.review-bar-elapsed { color: white; }
+.review-bar-footer button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  color: #eee;
+  font: 500 13px var(--font-sans);
+  cursor: pointer;
+}
+.review-bar-footer i {
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: #565b63;
+}
+.review-bar-footer i::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  border-radius: 50%;
+  background: white;
+}
+.review-bar-footer [aria-checked="true"] i { background: #4c9a74; }
+.review-bar-footer [aria-checked="true"] i::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: no-preference) {
+  .review-bar-asset { transition: opacity 180ms; }
+  .review-bar-footer i { transition: background-color 180ms; }
+  .review-bar-footer i::after { transition: transform 180ms; }
+}
+@container (max-width: 270px) {
+  .review-bar-footer { justify-content: flex-end; }
+  .review-bar-footer > span { display: none; }
+  .review-bar-footer button { font-size: 11px; gap: 4px; }
+}
+.review-bar[data-basic] .review-bar-slider { position: relative; height: 100%; }
+.review-bar[data-basic] .review-bar-slider::after { content: ""; position: absolute; inset: -6px 0; }
+.review-bar[data-basic] .review-bar-progress, .review-bar[data-basic] .review-bar-progress > span { height: 4px; border-radius: 2px; }
+.review-bar[data-basic] .review-bar-progress { top: 0; background: #515151; }
+.review-bar[data-basic] .review-bar-head::after { width: 10px; top: 2px; }
+.review-bar[data-basic] .review-bar-cursor { top: -2px; height: 8px; }
+.review-bar[data-basic] .review-bar-caption { display: flex; justify-content: center; }
+.review-bar .scrub-preview {
+  bottom: calc(100% + 11px);
+  max-width: min(216px, 100%);
+  border: 1px solid #414141;
+  border-radius: 8px;
+  background: #191919;
+  box-shadow: 0 5px 18px #0008;
+}
+/* Keep the same frame and caption space while the next picture decodes, even over an empty gap. */
+.review-bar .scrub-preview::before { content: ""; display: block; aspect-ratio: 16 / 9; background: black; }
+.review-bar .scrub-preview canvas { position: absolute; top: 0; left: 0; width: 100%; }
+.review-bar .scrub-preview-time { display: none; }
+.review-bar-caption {
+  display: grid;
+  grid-template-columns: minmax(46px, max-content) 1fr 56px;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  gap: 6px;
+  white-space: nowrap;
+  color: #ddd;
+}
+.review-bar-time { grid-column: 1; text-align: left; font-weight: 500; color: white; }
+.review-bar-note, .review-bar-broll { display: flex; align-items: center; gap: 6px; }
+.review-bar-note { grid-column: 2; justify-self: center; }
+.review-bar-broll { grid-column: 3; justify-content: end; }
+.review-bar-note::before, .review-bar-broll::before { content: ""; flex: none; }
+.review-bar-note::before { width: 6px; height: 6px; border-radius: 50%; background: var(--review-red); }
+.review-bar-broll::before { width: 10px; height: 5px; border-radius: 1px; background: var(--review-asset); }
+@container (max-width: 410px) {
+  .review-bar .scrub-preview { max-width: min(176px, 100%); }
+  .review-bar-caption { height: 28px; padding: 0 8px; gap: 4px; font-size: 11px; }
+  .review-bar-note, .review-bar-broll { gap: 4px; }
+  .review-bar-caption { grid-template-columns: minmax(35px, max-content) 1fr 47px; }
+}
+
+/* Keep the hover caption readable above very narrow portrait footage. */
+@container (max-width: 176px) {
+  .review-bar .scrub-preview { max-width: 176px; left: calc(50% - 88px); }
+}

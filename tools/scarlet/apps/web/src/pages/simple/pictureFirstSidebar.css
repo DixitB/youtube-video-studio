@@ -1,0 +1,218 @@
+/* Use the space left after the native window buttons and interface zoom. */
+[data-workspace] .simple-rail > .simple-header {
+  container: workspace-header / inline-size;
+  flex: none;
+  border-bottom: 0;
+}
+[data-workspace] .simple-rail > .simple-header:has([aria-expanded="true"], .header-notice-panel) { z-index: 40; }
+[data-workspace] .simple-header .simple-tools {
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-height: var(--top-row);
+}
+/* Problems sit at the leading edge of the right-aligned tools. Opening the details never moves the list. */
+[data-workspace] .header-notice { display: flex; flex: none; }
+[data-workspace] .header-notice > button { color: var(--color-warn); }
+[data-workspace] .computer-problems.is-critical > button { color: var(--color-bg); background: var(--color-warn); }
+[data-workspace] .header-notice:not(.is-critical) > button[aria-expanded="true"] { background: var(--color-raised); }
+[data-workspace] .header-notice-panel {
+  position: absolute;
+  top: calc(var(--top-row) - 2px);
+  right: 12px;
+  width: min(316px, 100% - 24px);
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  outline: none;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+[data-workspace] .header-notice-panel.is-preview { pointer-events: none; }
+[data-workspace] .header-notice-panel strong { display: block; font-weight: 500; line-height: 1.35; color: var(--color-warn); }
+[data-workspace] .header-notice-meta { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--color-dim); }
+[data-workspace] .header-notice-panel p { margin-top: 8px; white-space: pre-line; }
+[data-workspace] .header-notice-panel p + p { margin-top: 6px; }
+[data-workspace] .header-notice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-dim);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--color-seam);
+}
+[data-workspace] .header-notice-top > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-workspace] .header-notice-top > span:last-child { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-workspace] .header-notice-section + .header-notice-section { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--color-seam); }
+[data-workspace] .header-notice-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+[data-workspace] .header-notice-section strong { font-size: 12.5px; }
+[data-workspace] .header-notice-section p { margin-top: 2px; font-size: 12px; line-height: 1.45; }
+[data-workspace] .header-notice-stat { flex: none; font-size: 11.5px; line-height: 1.3; color: var(--color-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-workspace] .header-notice-stat.is-critical {
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-warn) 14%, transparent);
+  color: var(--color-warn);
+}
+[data-workspace] .header-notice-panel p.header-notice-foot {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-seam);
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--color-dim);
+}
+[data-workspace] .simple-connection .header-notice-panel p { margin-top: 4px; }
+[data-workspace] .simple-connection.is-offline :is(button.btn-icon, strong) { color: var(--color-bad); }
+[data-workspace] .simple-connection .reconnect { margin-top: 8px; flex-wrap: wrap; }
+[data-workspace] .simple-connection .reconnect-note { white-space: normal; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-workspace] .simple-connection:is(.is-connecting, :has(.reconnect button:disabled)) > button svg {
+    animation: scarlet-sync-spin 1.2s linear infinite;
+  }
+}
+/* Allow for both warnings, background activity, a pending update and the Mac window buttons at 70% zoom. */
+@container workspace-header (width < 285px) {
+  [data-workspace] .simple-tools:has(.header-notice) {
+    --tool-width: min(32px, (100cqi - 40px) / 5);
+  }
+  [data-workspace] .simple-tools:has(.header-notice):has(> :nth-child(6)) {
+    --tool-width: min(32px, (100cqi - 32px) / 6);
+    gap: 0;
+  }
+  [data-workspace] .simple-tools:has(.header-notice):has(> :nth-child(7)) { --tool-width: min(32px, (100cqi - 32px) / 7); }
+  [data-workspace] .simple-tools:has(.header-notice):has(> :nth-child(8)) { --tool-width: min(32px, (100cqi - 32px) / 8); }
+  [data-workspace] .simple-tools:has(.header-notice) :is(.simple-more, .update-trigger, .simple-model, .simple-media),
+  [data-workspace] .simple-tools:has(.header-notice) > div > .btn-icon {
+    width: var(--tool-width);
+    min-width: var(--tool-width);
+    padding-inline: 0;
+    justify-content: center;
+  }
+  [data-workspace] .simple-tools:has(.header-notice) .activity-trigger {
+    width: min(26px, var(--tool-width));
+    min-width: min(26px, var(--tool-width));
+    margin-right: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  [data-workspace] .simple-tools:has(.header-notice) .activity-trigger::after { display: none; }
+  [data-workspace] .simple-tools:has(.header-notice) > div:has(> .simple-model) { min-width: var(--tool-width); }
+}
+
+/* All rows retain their second line, including live work, while the active edit alone gets an amber edge. */
+/* The pictures start where the headings do, 20px in, and the arrows end one under another. A list keeps the 8px of its
+   scroll bar while everything in it fits, when the bar shows nothing, so one that grows past its room moves nothing. */
+[data-workspace] .simple-rail .review-rail-list { padding: 0 8px 12px 11px; }
+[data-workspace] .simple-rail .review-sec-body { padding-left: 11px; padding-right: 8px; }
+@media (forced-colors: none) {
+  [data-workspace] .simple-rail :is(.review-rail-scroll, .review-sec-body) { overflow-y: scroll; }
+  [data-workspace] .simple-rail :is(.review-rail-list, .review-sec-body) { padding-right: 0; }
+}
+[data-workspace] .review-rail :is(.review-rail-list, .simple-edits) { row-gap: 2px; }
+[data-workspace] .simple-rail .review-sec-body > :is(.conversation-row, .conversation-item) + * { margin-top: 2px; }
+[data-workspace] .review-rail .conversation-row,
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li > button.with-poster {
+  min-height: 55px;
+  padding-block: 7px;
+  padding-left: 9px;
+  column-gap: 13px;
+  font-size: 15px;
+  line-height: 20px;
+  color: #e5e5e7;
+}
+[data-workspace] .review-rail .conversation-row:not(.is-reviewable),
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li:not(:has(> .edit-conversation)) > button.with-poster { padding-right: 7px; }
+[data-workspace] .review-rail .review-poster { width: 66px; height: 37px; border-radius: 5px; }
+[data-workspace] .review-rail .with-poster .simple-edit-words,
+[data-workspace] .review-rail .conversation-label > span { line-height: 20px; }
+[data-workspace] .review-rail :is(.conversation-label small, .review-poster-meta, .review-work-line) {
+  line-height: 19px;
+  font-size: 13px;
+}
+[data-workspace] .review-rail .simple-pass-list.simple-edits > li > button.with-poster.is-on,
+[data-workspace] .review-rail button.conversation-row.is-reviewable.is-on {
+  position: relative;
+  background: #2b2b2e;
+  color: var(--color-fg);
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-workspace] .review-rail :is(button.with-poster, button.conversation-row.is-reviewable).is-on::before {
+  content: "";
+  position: absolute;
+  inset: 11px auto 11px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-warn);
+}
+[data-workspace] .review-rail-foot > .review-sec svg { margin-left: auto; }
+
+@container (width < 380px) {
+  [data-workspace] .review-rail .conversation-row,
+  [data-workspace] .review-rail .simple-pass-list.simple-edits > li > button.with-poster {
+    column-gap: 9px;
+    font-size: 14px;
+  }
+  [data-workspace] .review-rail .review-poster { width: 52px; height: 30px; }
+}
+
+/* Leave room for a reply title above the field, outside its border. Starter
+   skills already occupy that space. The typing line and actions stay put. */
+[data-workspace] .simple-rail .composer-input { --reply-row: 30px; }
+[data-workspace] .simple-rail .simple-thread:not([data-notes-mode])
+  .composer-input:not(.composer-suggestions + *) > .composer-context-row + .composer-box:not(.is-voice-only) {
+  position: relative; /* Anchor the skills and styles menus to the visible edge. */
+  margin-top: var(--reply-row);
+}
+[data-workspace] .simple-rail .composer-input > .composer-box {
+  --composer-surface: #212123;
+  border-radius: 11px;
+  padding-bottom: 10px;
+  padding-right: 14px;
+}
+[data-workspace] .simple-rail .composer-input > :is(.composer-aim-line, .composer-files, .composer-ask) + .composer-box {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+/* A draft can keep its original target as the editor opens another row.
+   Its plain time and the open row's full title share the same space. */
+[data-workspace] .simple-thread:not([data-notes-mode]) > .composer-dock .composer-input > .composer-aim-line {
+  min-height: calc(var(--reply-row) + 1px); /* Includes the shared top border. */
+  padding: 2px 8px 0 5px;
+  background: #212123;
+}
+[data-workspace] .simple-thread:not([data-notes-mode]) > .composer-dock .composer-aim-line + .composer-box { border-top: 0; }
+[data-workspace] .simple-rail .composer-aim-badge svg { width: 14px; height: 14px; }
+[data-workspace] .simple-rail .composer-aim-rowcopy { gap: 11px; font-size: 13.5px; color: #d1d1d3; }
+[data-workspace] .simple-rail .composer-aim-words { color: inherit; font-weight: 500; }
+[data-workspace] .simple-rail .composer-aim-rowcopy > .edit-row-time {
+  padding: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+[data-workspace] .simple-rail .composer-box .composer-message {
+  min-height: 63px;
+}
+[data-workspace] .simple-rail .composer-box .composer-message > * {
+  font-size: 15px;
+  line-height: 22px;
+}
+[data-workspace] .simple-rail .composer-message textarea::placeholder { color: #adadb0; }
+[data-workspace] .simple-rail .composer-actions :is(.composer-attach, .mic-ready, .composer-send) {
+  width: 32px;
+  height: 32px;
+}
+[data-workspace] .simple-rail .composer-actions .composer-attach { border-radius: 7px; }

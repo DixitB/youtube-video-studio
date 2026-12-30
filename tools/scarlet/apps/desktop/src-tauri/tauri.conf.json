@@ -1,0 +1,96 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Scarlet",
+  "version": "0.1.4",
+  "identifier": "com.forwardfuture.scarlet",
+  "build": {
+    "beforeDevCommand": "node ../server/scripts/prepare-elevenlabs-catalog.mjs --optional && node scripts/stage-elevenlabs-cli.mjs --optional && pnpm --filter @scarlet/web run dev:renderer",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBundleCommand": "node scripts/fetch-ffmpeg.mjs --verify-engine && node scripts/fetch-chrome.mjs && node scripts/collect-public-notices.mjs",
+    "beforeBuildCommand": "node scripts/build-whisper.mjs && node scripts/build-net.mjs && node scripts/build-speaker-gpu.mjs && node scripts/stage-elevenlabs-cli.mjs && pnpm --filter @scarlet/web build",
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Scarlet",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700,
+        "center": true,
+        "preventOverflow": true,
+        "resizable": true,
+        "theme": "Dark",
+        "backgroundColor": "#101010",
+        "backgroundThrottling": "throttle",
+        "visible": true,
+        "dragDropEnabled": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 18, "y": 26 },
+        "acceptFirstMouse": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": false,
+    "category": "Video",
+    "shortDescription": "Single-user AI video editor",
+    "longDescription": "Scarlet: your AI agent edits the cut list, Scarlet renders change clips, you review.",
+    "copyright": "Copyright (c) 2026 Matthew Berman and Scarlet contributors",
+    "publisher": "Forward Future",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/scarlet-engine",
+      "binaries/whisper-cli",
+      "binaries/scarlet-net",
+      "binaries/scarlet-elevenlabs"
+    ],
+    "resources": {
+      "licenses/": "licenses/",
+      "binaries/elevenlabs-notices/": "licenses/elevenlabs/",
+      "../../../LICENSE": "licenses/scarlet.txt",
+      "binaries/uhm-runtime/": "uhm-runtime/",
+      "binaries/speaker-runtime/": "speaker-runtime/",
+      "binaries/chrome-headless-shell/": "chrome-headless-shell/",
+      "../../../samples/first-project/": "sample/",
+      "../../../integrations/transcription/crisperwhisper/install.py": "crisperwhisper-setup/install.py",
+      "../../../integrations/transcription/crisperwhisper/crisper_cli.py": "crisperwhisper-setup/crisper_cli.py",
+      "../../../integrations/transcription/crisperwhisper/checkpoint.json": "crisperwhisper-setup/checkpoint.json",
+      "../../../integrations/transcription/crisperwhisper/requirements.txt": "crisperwhisper-setup/requirements.txt"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "macOS": {
+      "files": {
+        "Resources/Credits.rtf": "Credits.rtf",
+        "Resources/Install-Scarlet-FFmpeg-macOS.sh": "../scripts/Install-Scarlet-FFmpeg-macOS.sh"
+      },
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-",
+      "hardenedRuntime": true,
+      "entitlements": "Entitlements.plist"
+    }
+  },
+  "plugins": {}
+}

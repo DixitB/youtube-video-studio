@@ -1,0 +1,51 @@
+/* The plain scrubber has a full-width grab area below the picture. The optional
+   review bar keeps its own height and targets. */
+[data-workspace] .watch-viewport:has(> .review-bar[data-basic]) {
+  --monitor-review-height: 16px;
+}
+[data-workspace] .review-bar[data-basic] { background: transparent; }
+[data-workspace] .review-bar[data-basic] .review-bar-slider::after { inset: 0 0 -2px; }
+[data-workspace] .review-bar[data-basic] .review-bar-progress {
+  top: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: #555;
+}
+[data-workspace] .review-bar[data-basic] .review-bar-progress > span {
+  height: 100%;
+  border-radius: inherit;
+}
+[data-workspace] .review-bar[data-basic] .review-bar-head::after {
+  top: 9px;
+  translate: 0 -50%;
+  width: 10px;
+  height: auto;
+  aspect-ratio: 1;
+  box-shadow: none;
+}
+[data-workspace] .review-bar[data-basic] .review-bar-slider[data-pressed] .review-bar-head::after {
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 16%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Ease the grip only. Its position must always track the pointer immediately. */
+  [data-workspace] .review-bar[data-basic] .review-bar-head::after {
+    transition: width 180ms cubic-bezier(.22, .8, .3, 1), box-shadow 200ms ease-out;
+  }
+  [data-workspace] .review-bar[data-basic] .review-bar-slider:is(:hover, :focus-visible) .review-bar-head::after {
+    width: 12px;
+  }
+  [data-workspace] .review-bar[data-basic] .review-bar-slider[data-pressed] .review-bar-head::after {
+    width: 14px;
+    transition-duration: 120ms, 160ms;
+  }
+}
+[data-workspace] .review-bar[data-basic] .review-bar-cursor { top: 5px; }
+
+/* Keep the detailed ruler and the running clock legible against the dark dock. */
+[data-workspace] .timeline-ruler .ruler-major > span {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+[data-workspace] .timeline-clock { font-size: 14px; font-weight: 500; }
+[data-workspace] .timeline-clock > span { color: #aaa; font-weight: 400; }
+[data-workspace] .timeline-zoom-level { font-size: 13px; color: var(--color-muted); }
