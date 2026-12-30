@@ -31,10 +31,16 @@ youtube-video-studio/
 └── tools/                          # Free open-source video & animation tools
     ├── ACE-Step-1.5/               # Local music generation (ACE-Music/ACE-Step-1.5)
     ├── ComfyUI/                    # Diffusion model GUI & backend (Comfy-Org/ComfyUI)
+    ├── OpenMontage/                # Prompt-to-video agentic pipeline (OpenMontageInc/OpenMontage)
+    ├── agents-video-editing-skills/ # FFmpeg, Remotion & Manim playbooks (iamaanahmad/agents-video-editing-skills)
+    ├── archify/                    # Codebases to diagrams & story videos (tt-a1i/archify)
     ├── cinecode/                   # Code-to-film toolkit (sarpstar/cinecode)
+    ├── cinetic/                    # Cinema-grade Remotion launch films + SFX (Leonxlnx/cinetic)
     ├── claude-animation-skills/    # 16 animation skills (artemnovitckii/claude-animation-skills)
+    ├── claude-video-editing-god-mode/ # 34 free editing skills (F0rger123/claude-video-editing-god-mode)
     ├── cpp-3d-styles/              # 630 3D animation styles (petergpt/cpp-3d-styles)
     ├── explainer-video/            # 100+ explainer channel styles (doorlessai/explainer-video)
+    ├── ghost-editor/               # Best takes, captions & auto B-roll (kurbaitaev/ghost-editor)
     ├── hyperframes/                # Open-source AI video editor (heygen-com/hyperframes)
     ├── line-art-animation/         # Animated line-art library & skill (JDhruv14/line-art-animation)
     ├── manim/                      # Math animation engine (3b1b/manim)
@@ -45,6 +51,8 @@ youtube-video-studio/
     ├── rea-video/                  # Shot-by-shot video reverse-engineering (JuneYaooo/rea-video)
     ├── scarlet/                    # AI video editor (Forward-Future/scarlet)
     ├── shorts-studio-skills/       # Cartoon & Minecraft Shorts skills (fahniazz/shorts-studio-skills)
+    ├── stickman-video-director/    # Scripts to stick-figure shorts in 20 styles (doorlessai/stickman-video-director)
+    ├── video-editing-skill/        # Slices silences & filler words (social-media-skills/video-editing-skill)
     └── voicebox/                   # Open-source AI voice studio (jamiepine/voicebox)
 ```
 

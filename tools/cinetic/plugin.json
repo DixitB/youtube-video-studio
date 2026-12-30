@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cinetic",
+  "version": "3.1.0",
+  "description": "Turn short briefs into launch films, motion graphics, software demos and product ads. Cinetic Studio shapes the story, animates type and artwork, scores the edit and checks the result. Includes the Cinetic 2 Remotion kit for existing projects.",
+  "author": {
+    "name": "Leonxlnx",
+    "url": "https://github.com/Leonxlnx"
+  },
+  "homepage": "https://github.com/Leonxlnx/cinetic",
+  "repository": "https://github.com/Leonxlnx/cinetic",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "motion-design",
+    "kinetic-typography",
+    "launch-video",
+    "remotion",
+    "animation",
+    "interface-animation",
+    "sound-design",
+    "music"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Cinetic v3",
+        "shortDescription": "Animate type and artwork for launches, ads and explainers.",
+        "longDescription": "Start from a brief. Studio can build a graphic story around a phrase, direct a physical product ad or show a real workflow. Review the finished film with sound and keep the editable source. Existing projects can use the Cinetic 2 Remotion kit.",
+        "developerName": "Leonxlnx",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/Leonxlnx/cinetic",
+        "defaultPrompt": [
+          "Use Cinetic Studio to make a launch film for this app. Let the words turn into the product in action.",
+          "Use Cinetic Studio to turn the latest release notes into a short update.",
+          "Use Cinetic Studio to show why solar eclipses are rare."
+        ],
+        "brandColor": "#0574C7",
+        "composerIcon": "./docs/brand/mark-512.png",
+        "logo": "./docs/brand/avatar.png"
+      }
+    }
+  }
+}

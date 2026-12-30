@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "cinetic",
+  "owner": {
+    "name": "Leonxlnx",
+    "url": "https://github.com/Leonxlnx"
+  },
+  "description": "Motion design for coding agents.",
+  "plugins": [
+    {
+      "name": "cinetic",
+      "source": "./",
+      "description": "Turn short briefs into launch films, motion graphics, software demos and product ads. Cinetic Studio shapes the story, animates type and artwork, scores the edit and checks the result. Includes the Cinetic 2 Remotion kit for existing projects."
+    }
+  ]
+}
