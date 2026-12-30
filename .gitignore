@@ -4,3 +4,7 @@ __pycache__/
 *.o
 .DS_Store
 *.tmp
+.venv/
+venv/
+node_modules/
+
