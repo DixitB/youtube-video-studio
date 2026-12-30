@@ -1,6 +1,6 @@
 ---
 name: youtube-video-studio
-description: Unified all-in-one YouTube video creation, animation, editing, analysis, and channel growth studio. Combines 17 specialized skills under one roof: animated story videos (toi-histoire, toi-histoire-video, blender-story-shorts, faceless-shorts), talking-head editing and video analysis (ai-video-editor, eyes), and the full YouTube creator suite (yt-viral, yt-plan, yt-script, yt-package, yt-edit, yt-chapters, yt-seo, yt-shorts, yt-retention, yt-comment, yt-audit). Use for any request to ideate, script, animate, edit, analyze, package, publish, or grow YouTube videos or Shorts.
+description: "Unified all-in-one YouTube video creation, animation, editing, analysis, and channel growth studio. Combines 17 specialized skills under one roof: animated story videos (toi-histoire, toi-histoire-video, blender-story-shorts, faceless-shorts), talking-head editing and video analysis (ai-video-editor, eyes), and the full YouTube creator suite (yt-viral, yt-plan, yt-script, yt-package, yt-edit, yt-chapters, yt-seo, yt-shorts, yt-retention, yt-comment, yt-audit). Use for any request to ideate, script, animate, edit, analyze, package, publish, or grow YouTube videos or Shorts."
 ---
 
 # YouTube Video Studio (Unified Skill)
