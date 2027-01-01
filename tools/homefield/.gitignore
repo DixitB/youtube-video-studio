@@ -1,0 +1,18 @@
+# Homefield local data (never commit)
+.env
+engines/
+data/
+state/
+.venv/
+__pycache__/
+*.pyc
+*.part
+.env.txt
+.env.*
+kaggle.json
+override.txt
+requirements.compiled
+
+# React front end (build output is committed in homefield/web)
+webui/node_modules/
+webui/dist/
